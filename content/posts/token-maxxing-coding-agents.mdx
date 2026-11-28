@@ -1,10 +1,10 @@
 ---
 title: "I cut my coding agents' skill overhead by 76%: 58 skills down to 7"
 seoTitle: "Coding agent skills and context: cutting 58 skills to 7 (−76% per turn)"
-date: 2026-11-25
+date: 2026-11-28
 slug: token-maxxing-coding-agents
 summary: I measured the skill text my coding agents receive on every turn, cut my own list from 58 skills to 7 and dropped its description text by 76%; unused marketplace plugins were the bigger cost.
-draft: true
+draft: false
 author: Rishabh
 tags: [ai-agents, context-engineering, developer-workflow]
 image: /writing/token-maxxing-coding-agents/og.png
@@ -31,13 +31,13 @@ All token figures here are estimates: characters ÷ 4.
 
 ## What problem I had
 
-A skill is a folder with a `SKILL.md` file. The tool puts each skill's name and description into the prompt on every turn so the model knows the skill exists. The body is only read when the model opens it. So the standing cost of a skill is its description, and I pay it every turn whether the skill is used or not.
+A skill is a folder with a `SKILL.md` file whose body is only read when the model opens it, while its name and description go into the prompt on every turn — meaning you pay the description cost on every message whether the skill fires or not.
 
 I had installed four upstream skill repos in full. That linked 58 skills into every session: 8,509 description characters per turn (about 2,127 tokens) backed by 239,309 bytes of `SKILL.md` files.
 
-The count wasn't the only problem. Some skills fired on ordinary English. Three different review skills overlapped. A few were setup and account skills for a hosted product.
+The character count wasn't the only problem: some skills fired on ordinary English, three different review skills overlapped, and a few were setup and account skills for a hosted product.
 
-What made me count properly was Cursor's context ring. Even after my first trim it showed a Skills row of about 90K, roughly 20% of the window, on every chat. I have not reconciled that reading with my own count, which came to about 9,600 tokens of skill text, so I treat the ring as the prompt to measure and not as a result.
+What pushed me to count properly was Cursor's context ring: even after my first trim, it showed a Skills row of about 90K (roughly 20% of the window) on every chat. My own count of the skill block came to about 9,600 tokens, and I still haven't reconciled the gap between the two.
 
 {/* TODO(Rishabh): confirm what the ring's "~90K" counts. My own count of the skill block was 38,499 chars (about 9,600 tokens), which is far below 90K tokens. Say here whether the ring also counts skill bodies or something else, or add the screenshot reading. */}
 
@@ -62,7 +62,7 @@ Four marketplace plugins (Vercel, Neon, Slack and Cloudflare) made up 21,601 of 
 
 ### Asking which skills earn their place
 
-The audit went through all 25 personal skills. The verdict: 9 keep, 7 trim, 9 park. It also found things a count can't show:
+Going through all 25 personal skills left 9 to keep, 7 to trim and 9 to park, and turned up three issues the character count couldn't show:
 
 - Skills that pointed at parked ones: one called two parked skills, and a help skill advertised three.
 - Skills that collided: two review skills competed for the same trigger words.
@@ -82,31 +82,31 @@ The 7 are the four routers, a brief-intake skill, a reference index and a model 
 
 ### Trimming the wrong list
 
-My first move was to cut my own list further. The count showed 4,098 characters of mine against 25,705 from the plugin catalogue. The pile I was about to trim was a sixth the size of the one I hadn't looked at.
+My first move was to keep shaving my own 4,098-character list, before I realised Cursor's plugin catalogue was sending 25,705 characters — six times as much.
 
 ### No off switch for a plugin
 
-Cursor had no per-plugin disable when I looked, only Uninstall. The agent tried the uninstall through Cursor's account API and failed twice on a rejected login token, so it became a manual job.
+Cursor had no per-plugin disable toggle when I looked, only Uninstall. I had an agent try to uninstall them through Cursor's account API, which failed twice on a rejected login token and left it as a manual job.
 
 ### The "after" number is still a projection
 
-Removing the four plugins should take the catalogue from 25,705 to 4,104 characters. That is arithmetic, not a measurement: two days later all four were still in the plugin cache on disk.
+Uninstalling those four plugins should drop the catalogue from 25,705 to 4,104 characters, though that's still subtraction rather than a live measurement — two days later all four were still in the plugin cache on disk.
 
 {/* TODO(Rishabh): uninstall the four plugins, open a new chat and record the context ring's Skills row. Replace this paragraph with the measured before and after. */}
 
 ### Skills didn't follow me to another tool
 
-My linked folder fed three tools. A fourth, Antigravity, looked somewhere else and loaded none of my 25 skills; it ran on 4 built-ins and 1,345 description characters. A trimmed list doesn't help a tool that never sees it.
+My linked folder fed three tools, while a fourth, Antigravity, looked somewhere else and loaded none of my 25 skills — only its 4 built-ins (1,345 description characters).
 
-I also dropped one new skill straight into the linked folder and skipped the allowlist. The footprint report kept saying 24, and the next relink could have pruned the skill.
+I also dropped one new skill straight into the linked folder without adding it to the allowlist, so the footprint report kept counting 24 and the next relink could have pruned it.
 
 ### A parallel trim agent that stopped halfway
 
-Before the skills work I had four subagents trimming my project notes in parallel. One was interrupted mid-run and had to be dealt with by hand. It was an early sign that parallel jobs need checking, not trusting.
+Before starting on the skills, I had four subagents trimming my project notes in parallel; one was interrupted mid-run and had to be dealt with by hand.
 
 ### A log that existed only as a sentence
 
-The routers' dispatch loop ended with "log it", written as an instruction in a skill. A review found the per-task stats file had zero rows. On Nov 24 it still didn't exist. Prose is not a mechanism. The fix was a hook that writes events without being asked; it logged 1.6 MB of events in about 80 minutes.
+The routers' dispatch loop ended with an instruction in the skill to log each task, and when a review checked the per-task stats file on Nov 24 it still didn't exist — zero rows. Replacing that instruction with a hook that writes events automatically logged 1.6 MB of events in about 80 minutes.
 
 {/* TODO(Rishabh): real spend before and after. I have no cost or quota numbers for this change yet, only character counts. */}
 
@@ -118,15 +118,13 @@ The routers' dispatch loop ended with "log it", written as an instruction in a s
   caption="Skill description text per turn, to scale: Cursor's plugin catalogue against my own stack at each stage."
 />
 
-In words: two separate catalogues were adding skill text to my prompts. Cursor's marketplace plugins were the big one at 25,705 characters, 84% of it from four plugins. My own stack was the small one, and it went from 8,509 to 4,098 to 2,039 characters.
+Two separate catalogues were adding skill text to my prompts: Cursor's marketplace plugins at 25,705 characters (84% from four unused plugins), and my own stack dropping from 8,509 to 4,098 to 2,039 characters.
 
 <ExcalidrawBoard
   src="/diagrams/role-routers.json"
   height={400}
   caption="A request names a seat, that router loads, and it reads only the playbooks it needs from the parked set."
 />
-
-In words: the prompt carries 7 short descriptions. When a request names a seat, that router loads and reads the playbooks it needs by path. The other 65 stay on disk, and their descriptions are not in the prompt.
 
 | Piece | In the prompt every turn | Loaded when |
 | --- | --- | --- |
@@ -168,9 +166,7 @@ How each number was measured:
 
 From baseline to routers that is −76.0% description characters and −85.0% `SKILL.md` bytes.
 
-On the Cursor side: 81 skills and 25,705 description characters, with 21,601 (84.0%) from four plugins. The projected figure after uninstalling them is 4,104. It is not verified.
-
-The saving on my own stack is about 1,600 tokens a turn, which is small next to the window. I still think it was worth doing, for two reasons. It is paid on every turn of every thread, and a new thread pays it again from cold. And the audit found skills that collided on triggers or pointed at parked ones, which is a worse problem than the text itself.
+Saving about 1,600 tokens a turn on my own stack is small next to the full context window, but every turn of every new thread pays that cost from cold — and fixing the trigger collisions and references to parked skills was worth more than the token reduction anyway.
 
 ## What I recommend
 
@@ -182,5 +178,3 @@ The saving on my own stack is about 1,600 tokens a turn, which is small next to 
 - **Check each tool separately.** A skill folder one tool reads may be invisible to the next.
 
 When not to bother: if you have a handful of skills and no marketplace plugins, the saving is a few hundred tokens a turn. Count once and move on.
-
-The routers are one part of a larger setup for running agents across several providers. That's a separate post.
