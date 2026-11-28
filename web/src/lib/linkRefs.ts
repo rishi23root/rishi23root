@@ -48,7 +48,7 @@ export function parseLink(href: string): LinkRef | null {
   // Local, LAN and placeholder hosts (no dot, IPs, .local / .internal) never resolve at build time.
   if (!host.includes('.') || /^[\d.]+$|^\[|\.(?:local|internal|lan|home|test|example|invalid|localhost)$/.test(host)) return null
   if (FILE_EXT.test(u.pathname)) return null
-  return { kind: 'site', url: `${u.protocol}//${host}${u.pathname.replace(/\/+$/, '') || '/'}${u.search}` }
+  return { kind: 'site', url: `${u.protocol}//${u.host.toLowerCase()}${u.pathname.replace(/\/+$/, '') || '/'}${u.search}` }
 }
 
 export function linkKey(ref: LinkRef): string {
@@ -61,7 +61,7 @@ export function linkKey(ref: LinkRef): string {
     case 'x':
       return `x:${ref.handle.toLowerCase()}`
     case 'site':
-      return `site:${ref.url.replace(/^https?:\/\//, '')}`
+      return `site:${ref.url.replace(/^https?:\/\/(?:www\.)?/, '')}`
   }
 }
 
@@ -72,7 +72,7 @@ export function findLinkRefs(source: string, siteUrl?: string): LinkRef[] {
   for (const url of findUrls(source)) {
     const ref = parseLink(url)
     if (!ref) continue
-    if (ref.kind === 'site' && self && new URL(ref.url).hostname === self) continue
+    if (ref.kind === 'site' && self && new URL(ref.url).hostname.replace(/^www\./, '') === self) continue
     seen.set(linkKey(ref), ref)
   }
   return [...seen.values()]

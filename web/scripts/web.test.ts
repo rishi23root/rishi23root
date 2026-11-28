@@ -55,6 +55,8 @@ assert.deepStrictEqual(linkRefs.map(linkKey), [
 ])
 assert.strictEqual(parseLink('https://x.com/theo/status/1'), null)
 assert.strictEqual(parseLink('mailto:a@b.co'), null)
+assert.deepStrictEqual(parseLink('https://www.example.org:8443/docs/'), { kind: 'site', url: 'https://www.example.org:8443/docs' })
+assert.strictEqual(parseMeta('<head><meta property="og:title" content="Bad &#9999999; ok"></head>').title, 'Bad &#9999999; ok')
 assert.deepStrictEqual(
   parseMeta(
     '<head><title>Fallback</title><meta content="OG &amp; title" property="og:title"><meta name=description content=\'One  line &#8212; ok\'></head><body><meta property="og:title" content="late">',
