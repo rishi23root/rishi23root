@@ -18,7 +18,7 @@ faq:
   - q: How do I stop a laptop server from sleeping when the lid is closed?
     a: Set the three HandleLidSwitch options to ignore in systemd-logind, mask the sleep, suspend, hibernate and hybrid-sleep targets, and turn on Block Sleep in the BIOS if the laptop has it.
   - q: How much RAM does a headless coding-agent box need?
-    a: Mine has about 11 GB plus 10.9 GB of zstd zram swap. It sat at 9% RAM when idle, and the T3 Code service has peaked at 7.8 GB with agents running.
+    a: Mine has about 11 GB plus 10.9 GB of zstd zram swap. It sat at 9% RAM when idle, and the T3 Code service has peaked at 7.8 GB with agents running. RAM was not my bottleneck. CPU cores were, because almost every subagent runs commands to verify its work, so I cap a task at 2 workers when it runs several subagents.
 ---
 
 I had a Dell Inspiron 3501 doing nothing. It now sits in a spare room with the lid closed and runs [T3 Code](https://github.com/pingdotgg/t3code), the open-source app I use to run coding agents, all day. This is the build log: the exact setup, and the parts that went wrong.
