@@ -16,12 +16,12 @@ $ stats
 
 ### Featured Work
 
-- **[saeeddhqan/Maryam](https://github.com/saeeddhqan/Maryam)** — Open-source OSINT framework ★1234
-- **[EpicGames/PixelStreamingInfrastructure](https://github.com/EpicGames/PixelStreamingInfrastructure)** — Unreal Pixel Streaming servers and frontend ★567
-- **[rishi23root/opencv_wrap](https://github.com/rishi23root/opencv_wrap)** — Thin OpenCV wrappers for everyday CV scripts ★4
-- **[rishi23root/pyblink](https://github.com/rishi23root/pyblink)** — Blink-counter automation to ease eye strain ★4
-- **[rishi23root/resume-editor](https://github.com/rishi23root/resume-editor)** — Web app for crafting professional resumes fast ★3
-- **[rishi23root/selenium-automations](https://github.com/rishi23root/selenium-automations)** — Selenium scripts for repetitive browser workflows ★2
+- **[saeeddhqan/Maryam](https://github.com/saeeddhqan/Maryam)** — _Contributor: SepiaSearch and Creative Commons search modules, Instagram module rework, DuckDuckGo fix_ · Open-source OSINT framework ★1234
+- **[EpicGames/PixelStreamingInfrastructure](https://github.com/EpicGames/PixelStreamingInfrastructure)** — _Contributor: one-line type fix in the frontend library_ · Unreal Pixel Streaming servers and frontend ★567
+- **[rishi23root/opencv_wrap](https://github.com/rishi23root/opencv_wrap)** — _Author_ · Thin OpenCV wrappers for everyday CV scripts ★4
+- **[rishi23root/pyblink](https://github.com/rishi23root/pyblink)** — _Author_ · Blink-counter automation to ease eye strain ★4
+- **[rishi23root/resume-editor](https://github.com/rishi23root/resume-editor)** — _Author_ · Web app for crafting professional resumes fast ★3
+- **[rishi23root/selenium-automations](https://github.com/rishi23root/selenium-automations)** — _Author_ · Selenium scripts for repetitive browser workflows ★2
 
 ### Writing
 

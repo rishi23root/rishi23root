@@ -21,12 +21,23 @@ const projects = rawProjects.map((project) => ({
   displayTags: project.normalizedTags.filter((tag) => shownTags.has(tag)),
 }))
 const showFilters = projects.length >= PROJECT_FILTER_MIN
+const itemListJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  itemListElement: projects.map((project, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: project.title,
+    url: project.url,
+  })),
+}
 ---
 
 <BaseLayout
   title="Projects"
   description="Selected work — open source, automation, and product surfaces."
   path="/projects/"
+  jsonLd={itemListJsonLd}
 >
   {showFilters ? <noscript><style>[data-project-filters]{display:none}</style></noscript> : null}
   <div class="page blog-page page-listing">
@@ -104,6 +115,7 @@ const showFilters = projects.length >= PROJECT_FILTER_MIN
                     </a>
                   </h2>
                 </div>
+                {project.role ? <p class="post-list-meta">{project.role}</p> : null}
                 {project.blurb ? <p class="post-list-summary">{project.blurb}</p> : null}
                 {project.displayTags.length ? (
                   <p class="post-list-tags">{project.displayTags.join(' · ')}</p>

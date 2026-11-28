@@ -1,5 +1,7 @@
 {
   "siteUrl": "https://rishi23root.in",
+  "name": "Rishabh",
+  "focus": "SaaS products, automation, and security-minded tooling",
   "github": {
     "name": "rishi23root"
   },
@@ -71,6 +73,7 @@
     {
       "title": "Maryam",
       "repo": "saeeddhqan/Maryam",
+      "role": "Contributor: SepiaSearch and Creative Commons search modules, Instagram module rework, DuckDuckGo fix",
       "blurb": "Open-source OSINT framework",
       "url": "https://github.com/saeeddhqan/Maryam",
       "tags": ["open-source", "security", "python"],
@@ -80,6 +83,7 @@
     {
       "title": "Pixel Streaming Infrastructure",
       "repo": "EpicGames/PixelStreamingInfrastructure",
+      "role": "Contributor: one-line type fix in the frontend library",
       "blurb": "Unreal Pixel Streaming servers and frontend",
       "url": "https://github.com/EpicGames/PixelStreamingInfrastructure",
       "tags": ["open-source", "infrastructure", "web"],
@@ -89,6 +93,7 @@
     {
       "title": "opencv_wrap",
       "repo": "rishi23root/opencv_wrap",
+      "role": "Author",
       "blurb": "Thin OpenCV wrappers for everyday CV scripts",
       "url": "https://github.com/rishi23root/opencv_wrap",
       "tags": ["open-source", "python", "cv"],
@@ -98,6 +103,7 @@
     {
       "title": "pyblink",
       "repo": "rishi23root/pyblink",
+      "role": "Author",
       "blurb": "Blink-counter automation to ease eye strain",
       "url": "https://github.com/rishi23root/pyblink",
       "tags": ["open-source", "python", "automation"],
@@ -107,6 +113,7 @@
     {
       "title": "resume-editor",
       "repo": "rishi23root/resume-editor",
+      "role": "Author",
       "blurb": "Web app for crafting professional resumes fast",
       "url": "https://github.com/rishi23root/resume-editor",
       "tags": ["open-source", "web-app"],
@@ -116,6 +123,7 @@
     {
       "title": "selenium-automations",
       "repo": "rishi23root/selenium-automations",
+      "role": "Author",
       "blurb": "Selenium scripts for repetitive browser workflows",
       "url": "https://github.com/rishi23root/selenium-automations",
       "tags": ["open-source", "python", "automation"],

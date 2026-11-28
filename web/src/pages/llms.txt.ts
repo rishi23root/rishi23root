@@ -17,7 +17,8 @@ export const GET: APIRoute = async () => {
   const featured = getFeaturedProjects()
     .slice(0, 6)
     .map((project) => {
-      const label = project.repo ?? project.title
+      const name = project.repo ?? project.title
+      const label = project.role ? `${name} (${project.role})` : name
       return project.blurb ? `${label} — ${project.blurb}` : label
     })
     .join('; ')
@@ -27,10 +28,10 @@ export const GET: APIRoute = async () => {
     '',
     '## Who / what',
     '',
-    `- Name: ${site.github.name}`,
+    `- Name: ${site.name} (${site.github.name})`,
     `- Who: ${site.shortBio}`,
     `- What: ${site.fullDescription}`,
-    `- Focus: SaaS products, automation, and security-minded tooling`,
+    `- Focus: ${site.focus}`,
     `- Stack: ${site.stackLine}`,
     `- Mottos: ${site.mottos.map((m) => `「${m}」`).join(' · ')}`,
     `- Canonical site (source of truth for syndication): ${site.siteUrl}`,

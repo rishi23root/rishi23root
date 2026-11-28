@@ -17,6 +17,7 @@ export type Project = {
   url: string
   order?: number
   repo?: string
+  role?: string
   featured?: boolean
   tags?: string[]
 }
