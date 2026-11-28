@@ -2438,7 +2438,7 @@ html[data-theme='dark'] .excal-stage svg {
   filter: invert(93%) hue-rotate(180deg);
 }
 
-/* Control pill: faint at rest on desktop so readers can see it exists; full on hover or focus */
+/* Control pill: hidden at rest on desktop; shown on hover, keyboard focus or while pinned */
 .excal-pill {
   --pill-bg: color-mix(in srgb, var(--fg) 12%, var(--bg));
   position: absolute;
@@ -2455,7 +2455,7 @@ html[data-theme='dark'] .excal-stage svg {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
   color: var(--fg);
   cursor: default;
-  opacity: 0.45;
+  opacity: 0;
   transform: translateY(4px);
   pointer-events: none;
   transition:
