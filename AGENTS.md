@@ -39,6 +39,7 @@ Flow: edit `content/` / toolbox / template → `GITHUB_TOKEN=… npm run build:r
 | Featured Work / Projects | `content/site.json` → `projects` | Single source for `/`, `/projects/`, README Featured Work, and `llms.txt` (`title`, `blurb`, `url`, `order`, optional `repo` `owner/repo`, optional `featured` flag, optional `tags[]` — `tags[]` drive `/projects/` filtering once there are ≥ 10 projects) |
 | Recently liked count | `content/site.json` → `recentLikedCount` | Filled from starred API |
 | Writing post | `content/posts/<slug>.mdx` | Frontmatter required. Home and the Writing pages use `getRenderablePosts()`, so `draft: true` posts appear there (badged `Draft`) in `astro dev` only; RSS, `llms.txt` and redirects use `getPublishedPosts()` and never include drafts |
+| Post share image | `content/posts/<slug>/og.png` + frontmatter `image: /writing/<slug>/og.png` | Served by `web/src/pages/writing/[slug]/og.png.ts` only for published posts (drafts in `astro dev`); never put it in `web/public/` |
 | Excalidraw board in a post | `web/diagrams/<name>.json` + `<ExcalidrawBoard src="/diagrams/<name>.json" />` in the MDX | No import needed; see **Excalidraw boards** below |
 | GitHub card in a post | `<RepoCard owner="…" repo="…" />` or `<PrCard owner="…" repo="…" number={21} />` in the MDX | No import; plain github.com repo/PR links get hover previews automatically; see **GitHub cards and link previews** |
 | Add/remove Toolbox badge | `toolbox.ts` → `toolbox` array | `{ label, color, logo?, logoColor? }` |
