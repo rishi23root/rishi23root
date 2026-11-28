@@ -3,6 +3,8 @@ import { createRequire } from 'node:module'
 import { safeJson } from '../src/lib/safeJson'
 import { findGithubRefs, parseGithubUrl, refKey } from '../src/lib/githubRefs'
 import { excerpt } from '../src/lib/github'
+import { findLinkRefs, linkKey, parseLink } from '../src/lib/linkRefs'
+import { parseMeta } from '../src/lib/linkPreview'
 import { publicImageSize, sniff } from '../src/lib/imageSize'
 import { externalLinkAttrs, isExternalHref } from '../src/lib/links'
 import { rehypeExternalLinks } from '../src/lib/rehypeExternalLinks'
@@ -32,6 +34,35 @@ const refs = findGithubRefs(
 )
 assert.deepStrictEqual(refs.map(refKey), ['rishi23root/rishi23root', 'rishi23root/pyblink', 'rishi23root/rishi23root#21'])
 assert.strictEqual(parseGithubUrl('https://github.com/features/actions'), null)
+
+// 8b. linkRefs: GitHub profiles, X profiles and websites; skips self, local hosts, files and code
+const linkRefs = findLinkRefs(
+  [
+    'Profiles: https://github.com/rishi23root, [Theo](https://x.com/theo), https://twitter.com/pingdotgg/.',
+    'Sites: [T3 Code](https://t3.codes), https://www.example.org/docs/?a=1 and https://rishi23root.in/writing/x.',
+    'Skipped: https://github.com/features, https://x.com/home, https://claude.ai/install.sh, http://127.0.0.1:3773, https://homeserver.local',
+    '`https://ignored.example.com` stays out. Repo https://github.com/rishi23root/pyblink keeps its key.',
+  ].join('\n'),
+  'https://rishi23root.in',
+)
+assert.deepStrictEqual(linkRefs.map(linkKey), [
+  'gh:rishi23root',
+  'x:theo',
+  'x:pingdotgg',
+  'site:t3.codes/',
+  'site:example.org/docs?a=1',
+  'rishi23root/pyblink',
+])
+assert.strictEqual(parseLink('https://x.com/theo/status/1'), null)
+assert.strictEqual(parseLink('mailto:a@b.co'), null)
+assert.deepStrictEqual(parseLink('https://www.example.org:8443/docs/'), { kind: 'site', url: 'https://www.example.org:8443/docs' })
+assert.strictEqual(parseMeta('<head><meta property="og:title" content="Bad &#9999999; ok"></head>').title, 'Bad &#9999999; ok')
+assert.deepStrictEqual(
+  parseMeta(
+    '<head><title>Fallback</title><meta content="OG &amp; title" property="og:title"><meta name=description content=\'One  line &#8212; ok\'></head><body><meta property="og:title" content="late">',
+  ),
+  { title: 'OG & title', description: 'One line — ok', siteName: null, image: null },
+)
 
 // 9. github.ts excerpt skips dividers/blockquotes, preserves generics in backticks, truncates spaceless strings
 assert.strictEqual(
