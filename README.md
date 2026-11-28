@@ -25,6 +25,7 @@ $ stats
 
 ### Writing
 
+- **[An old Dell laptop as an always-on T3 Code server, with zero router ports open](https://rishi23root.in/writing/old-laptop-headless-t3-code-server/)** — 2026-11-28
 - **[How I run my GitHub README and Astro site from one content folder](https://rishi23root.in/writing/how-this-site-works/)** — 2026-11-14
 - **[Hello world](https://rishi23root.in/writing/hello-world/)** — 2026-11-01
 
