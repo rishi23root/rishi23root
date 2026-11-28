@@ -3,12 +3,9 @@
  * Hidden command palette (kbar). No nav button — open with Cmd/Ctrl+K or ?.
  * Boot script is tiny; the UI chunk loads only on first open.
  */
-import { getPublishedPosts, postPath } from '../lib/posts'
 import { safeJson } from '../lib/safeJson'
 import { socialLinks } from '../lib/site'
 import type { CommandAction } from './command-palette/types'
-
-const posts = await getPublishedPosts()
 
 const actions: CommandAction[] = [
   { id: 'home', name: 'Home', section: 'Navigate', href: '/', shortcut: ['G', 'H'] },
@@ -16,12 +13,6 @@ const actions: CommandAction[] = [
   { id: 'writing', name: 'Writing', section: 'Navigate', href: '/writing/', shortcut: ['G', 'W'] },
   { id: 'mood', name: 'Moods', section: 'Navigate', href: '/mood/', shortcut: ['G', 'M'] },
   { id: 'theme', name: 'Toggle theme', section: 'Actions', perform: 'theme', shortcut: ['T', 'T'] },
-  ...posts.map((p) => ({
-    id: `post-${p.data.slug}`,
-    name: p.data.title,
-    section: 'Writing',
-    href: postPath(p.data.slug),
-  })),
   ...socialLinks.map((s) => ({
     id: `social-${s.id}`,
     name: s.label,
