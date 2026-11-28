@@ -10,6 +10,6 @@ const ref: GithubRef = { kind: 'repo', owner, repo }
 const data = await getRepo(owner, repo)
 ---
 
-<a class="gh-card gh-card-block" href={data?.url ?? githubUrl(ref)}>
+<a class="gh-card gh-card-block" href={data?.url ?? githubUrl(ref)} target="_blank" rel="noopener noreferrer">
   <GithubCardBody data={data} fallback={ref} />
 </a>

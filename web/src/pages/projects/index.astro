@@ -1,7 +1,12 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import PageIntro from '../../components/PageIntro.astro'
-import { getOrderedProjects, getProjectTags, normalizeProjectTags } from '../../lib/site'
+import {
+  externalLinkAttrs,
+  getOrderedProjects,
+  getProjectTags,
+  normalizeProjectTags,
+} from '../../lib/site'
 
 const PROJECT_FILTER_MIN = 10
 
@@ -94,7 +99,7 @@ const showFilters = projects.length >= PROJECT_FILTER_MIN
               >
                 <div class="post-list-top">
                   <h2 class="post-list-heading">
-                    <a class="row-link" href={project.url} rel="noopener noreferrer">
+                    <a class="row-link" href={project.url} {...externalLinkAttrs(project.url)}>
                       {project.title}
                     </a>
                   </h2>

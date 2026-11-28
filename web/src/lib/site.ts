@@ -1,6 +1,15 @@
 import siteJson from '../../../content/site.json'
+import {
+  externalLinkAttrs as rawExternalLinkAttrs,
+  isExternalHref as rawIsExternalHref,
+} from './links'
 
 export const site = siteJson
+
+export const isExternalHref = (href: string | undefined) => rawIsExternalHref(href, site.siteUrl)
+
+export const externalLinkAttrs = (href: string | undefined) =>
+  rawExternalLinkAttrs(href, site.siteUrl)
 
 export type Project = {
   title: string

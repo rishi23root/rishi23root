@@ -19,7 +19,7 @@ const previews = Object.entries(await getLinkPreviews(Astro.props.refs))
       <div class="gh-previews" hidden>
         {previews.map(([key, data]) => (
           <template data-gh-preview={key}>
-            <a class="gh-card" href={data.url} tabindex="-1">
+            <a class="gh-card" href={data.url} tabindex="-1" target="_blank" rel="noopener noreferrer">
               <GithubCardBody data={data} fallback={data} />
               <p class="gh-card-foot">github.com · {data.kind === 'pr' ? 'pr' : 'repo'}</p>
             </a>

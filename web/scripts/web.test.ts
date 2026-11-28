@@ -4,6 +4,8 @@ import { safeJson } from '../src/lib/safeJson'
 import { findGithubRefs, parseGithubUrl, refKey } from '../src/lib/githubRefs'
 import { excerpt } from '../src/lib/github'
 import { publicImageSize, sniff } from '../src/lib/imageSize'
+import { externalLinkAttrs, isExternalHref } from '../src/lib/links'
+import { rehypeExternalLinks } from '../src/lib/rehypeExternalLinks'
 import { rehypePublicImageSize } from '../src/lib/rehypePublicImageSize'
 import { score } from '../src/components/command-palette/palette'
 import { createMoodBag } from '../src/components/moods/cycle'
@@ -172,5 +174,126 @@ try {
   dom.window.close()
   Object.assign(globalThis, prevGlobals)
 }
+
+// 14. links.ts + rehypeExternalLinks: external links open in new tab; internal/mailto/explicit targets stay intact
+assert.strictEqual(isExternalHref('https://t3.codes'), true)
+assert.strictEqual(isExternalHref('  HTTP://example.com/path '), true)
+assert.strictEqual(isExternalHref('//x.com/theo'), true)
+assert.strictEqual(isExternalHref('https://rishi23root.in/writing/how-this-site-works/'), false)
+assert.strictEqual(isExternalHref('/writing/how-this-site-works/'), false)
+assert.strictEqual(isExternalHref('#faq'), false)
+assert.strictEqual(isExternalHref('?mood=cyclist'), false)
+assert.strictEqual(isExternalHref('mailto:hi@rishi23root.in'), false)
+assert.strictEqual(isExternalHref('tel:+15551234567'), false)
+assert.strictEqual(isExternalHref('javascript:void(0)'), false)
+assert.strictEqual(isExternalHref(''), false)
+assert.strictEqual(isExternalHref(undefined), false)
+assert.deepStrictEqual(externalLinkAttrs('https://t3.codes'), {
+  target: '_blank',
+  rel: 'noopener noreferrer',
+})
+assert.deepStrictEqual(externalLinkAttrs('/writing/'), {})
+assert.deepStrictEqual(externalLinkAttrs('mailto:hi@rishi23root.in'), {})
+
+const linksTree = {
+  type: 'root',
+  children: [
+    {
+      type: 'element',
+      tagName: 'a',
+      properties: { href: 'https://t3.codes' },
+    },
+    {
+      type: 'element',
+      tagName: 'a',
+      properties: { href: 'https://x.com/theo', rel: ['nofollow'] },
+    },
+    {
+      type: 'element',
+      tagName: 'a',
+      properties: { href: 'https://x.com/pingdotgg', target: '_self' },
+    },
+    {
+      type: 'element',
+      tagName: 'a',
+      properties: { href: '/writing/how-this-site-works/' },
+    },
+    {
+      type: 'element',
+      tagName: 'a',
+      properties: { href: 'https://rishi23root.in/projects/' },
+    },
+    {
+      type: 'element',
+      tagName: 'a',
+      properties: { href: 'mailto:hi@rishi23root.in' },
+    },
+    {
+      type: 'mdxJsxTextElement',
+      name: 'a',
+      attributes: [{ type: 'mdxJsxAttribute', name: 'href', value: 'https://x.com/theo' }],
+    },
+    {
+      type: 'mdxJsxFlowElement',
+      name: 'a',
+      attributes: [
+        { type: 'mdxJsxAttribute', name: 'href', value: 'https://x.com/pingdotgg' },
+        { type: 'mdxJsxAttribute', name: 'rel', value: 'ugc' },
+      ],
+    },
+    {
+      type: 'mdxJsxTextElement',
+      name: 'a',
+      attributes: [
+        { type: 'mdxJsxAttribute', name: 'href', value: 'https://example.com' },
+        { type: 'mdxJsxAttribute', name: 'target', value: '_self' },
+      ],
+    },
+    {
+      type: 'mdxJsxTextElement',
+      name: 'a',
+      attributes: [
+        {
+          type: 'mdxJsxAttribute',
+          name: 'href',
+          value: { type: 'mdxJsxAttributeValueExpression', value: 'someUrl' },
+        },
+      ],
+    },
+  ],
+}
+rehypeExternalLinks()(linksTree)
+assert.deepStrictEqual(linksTree.children[0].properties, {
+  href: 'https://t3.codes',
+  target: '_blank',
+  rel: 'noopener noreferrer',
+})
+assert.deepStrictEqual(linksTree.children[1].properties, {
+  href: 'https://x.com/theo',
+  target: '_blank',
+  rel: 'nofollow noopener noreferrer',
+})
+assert.deepStrictEqual(linksTree.children[2].properties, {
+  href: 'https://x.com/pingdotgg',
+  target: '_self',
+})
+assert.deepStrictEqual(linksTree.children[3].properties, { href: '/writing/how-this-site-works/' })
+assert.deepStrictEqual(linksTree.children[4].properties, { href: 'https://rishi23root.in/projects/' })
+assert.deepStrictEqual(linksTree.children[5].properties, { href: 'mailto:hi@rishi23root.in' })
+assert.deepStrictEqual(linksTree.children[6].attributes, [
+  { type: 'mdxJsxAttribute', name: 'href', value: 'https://x.com/theo' },
+  { type: 'mdxJsxAttribute', name: 'target', value: '_blank' },
+  { type: 'mdxJsxAttribute', name: 'rel', value: 'noopener noreferrer' },
+])
+assert.deepStrictEqual(linksTree.children[7].attributes, [
+  { type: 'mdxJsxAttribute', name: 'href', value: 'https://x.com/pingdotgg' },
+  { type: 'mdxJsxAttribute', name: 'rel', value: 'ugc noopener noreferrer' },
+  { type: 'mdxJsxAttribute', name: 'target', value: '_blank' },
+])
+assert.deepStrictEqual(linksTree.children[8].attributes, [
+  { type: 'mdxJsxAttribute', name: 'href', value: 'https://example.com' },
+  { type: 'mdxJsxAttribute', name: 'target', value: '_self' },
+])
+assert.strictEqual(linksTree.children[9].attributes?.length, 1)
 
 console.log('web.test.ts: all assertions passed')

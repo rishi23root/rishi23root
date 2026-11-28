@@ -1,5 +1,5 @@
 ---
-import { socialLinks } from '../lib/site'
+import { externalLinkAttrs, socialLinks } from '../lib/site'
 ---
 
 <div class="socials-menu" data-socials-menu>
@@ -23,9 +23,7 @@ import { socialLinks } from '../lib/site'
           role="menuitem"
           href={item.href}
           data-icon={item.id}
-          {...(item.href.startsWith('http')
-            ? { target: '_blank', rel: 'noopener noreferrer' }
-            : {})}
+          {...externalLinkAttrs(item.href)}
         >
           <span class="socials-menu-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" focusable="false">
