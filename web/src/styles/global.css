@@ -3208,11 +3208,6 @@ html[data-theme='dark'] .excal-stage svg {
   background: var(--row-hover);
 }
 
-/* The selected row is the only cue for what Enter runs (focus stays in the input) */
-.kbar-item.is-active {
-  box-shadow: inset 2px 0 0 var(--accent);
-}
-
 .kbar-item-icon {
   display: inline-flex;
   align-items: center;
