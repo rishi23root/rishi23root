@@ -1,10 +1,10 @@
 ---
 title: "How I split agent work across threads in T3 Code: 5 helpers, 549k tokens"
 seoTitle: "Splitting coding-agent work across threads in T3 Code: rules, token numbers, failures"
-date: 2026-11-25
+date: 2026-11-28
 slug: t3-code-multi-provider-agent-team
 summary: The rules I use to hand coding-agent work to child threads in T3 Code, measured on one Claude-only build where five helpers used 548,808 tokens and a cold review found 25 issues.
-draft: true
+draft: false
 author: Rishabh
 tags: [agents, t3-code, workflow]
 image: /writing/t3-code-multi-provider-agent-team/og.png
@@ -21,23 +21,21 @@ faq:
     a: My written cap is 4 builds and 2 reviews in flight, and 1 of each while I am still piloting. Only the manager starts workers; a worker never starts its own.
 ---
 
-I use [T3 Code](https://github.com/pingdotgg/t3code) as the one place where my coding agents live. It is an open-source (MIT) app that drives the agent CLIs already signed in on my machine. I have Claude Code, Codex, Cursor and Antigravity connected.
+I run my coding agents through [T3 Code](https://github.com/pingdotgg/t3code), an open-source (MIT) app that drives the agent CLIs already signed in on my machine — currently Claude Code, Codex, Cursor and Antigravity.
 
 ## TL;DR
 
 <Callout tone="answer">One orchestrator thread reads the task, rewrites the brief, picks a model and hands the work to a child. The rules are written for any provider, but the one build I have measured ran on Claude models only: five helpers used 548,808 tokens. An Opus review that read the result cold found 25 issues, 1 of them critical, and all were fixed before the first commit.</Callout>
 
-The rules, short: the manager hires and workers never do; spend by how hard the thinking is; hand off at 50–65% of the context window; and never let a model review its own work.
-
 <RepoCard owner="pingdotgg" repo="t3code" />
+
+T3 Code is open source, built by Ping. The site is [t3.codes](https://t3.codes). On X, updates come from [@theo](https://x.com/theo), who runs Ping, and from [@pingdotgg](https://x.com/pingdotgg).
 
 ## What problem I had
 
 I was folding discovery, design, coding and review into one long chat. Several issues stacked in one window meant the agent had to compact, and after that it drifted or re-read history that no longer mattered.
 
 Switching providers made it worse. A run would go to one provider and die on quota in the middle of a question, with a message like "resets in 151h43m". I had no rule for which model should take which job, and nothing was written down after a run finished.
-
-I needed three things: small contexts, a deliberate choice of model per task, and a second pair of eyes that had not written the code.
 
 ## What I tried
 
@@ -49,7 +47,7 @@ I needed three things: small contexts, a deliberate choice of model per task, an
 
 ### Subagent or its own thread
 
-T3 Code gives an agent two ways to hand work off. `delegate_task` starts a child inside the current thread; it gets only the task text and none of the parent's history. A new thread is a separate conversation that can be bound to its own git worktree.
+In T3 Code, `delegate_task` starts a child inside the current thread with only the task text and none of the parent's history, while a new thread is a separate conversation that can bind to its own git worktree.
 
 My rule is to decide by where the result lands:
 
@@ -61,13 +59,13 @@ A builder thread starts empty and reads one issue. The notes, the other tickets 
 
 ### Seats and caps
 
-I use four seats: junior, mid, senior and 10x. Senior is the manager, the only seat allowed to approve a fan-out. Depth stops at manager to worker. A worker that needs help asks the manager; it does not hire.
+I use four seats: junior, mid, senior and 10x. Senior acts as the manager and is the only seat allowed to approve a fan-out — if a worker needs help, it asks the manager rather than starting children of its own.
 
-The caps are small on purpose. While piloting: 1 build and 1 review in flight. In steady state: at most 4 builds and 2 reviews, 6 coding agents in total. Before a second builder starts, the two tickets must touch different files and a review slot must be free, because my own reading of PRs is the real bottleneck.
+While piloting, I cap runs at 1 build and 1 review in flight; the steady-state cap is 4 builds and 2 reviews (6 coding agents in total). A second builder only starts if the two tickets touch different files and a review slot is free, since my own time reading PRs is what actually bottlenecks the loop.
 
 ### Spend by how hard the thinking is
 
-Task size is a poor guide to model choice. A large task is mostly reading, and reading is cheap work. So the tiers follow the kind of thinking:
+Task size is a poor guide to model choice — a large task is often mostly reading, and a cheaper model reads fine. I tier by the kind of judgement the step needs:
 
 | Tier | Work | Seat |
 | --- | --- | --- |
@@ -83,11 +81,9 @@ One quota rule sits on top: at 15% remaining or below, no new work starts on tha
   caption="Three model tiers mapped to seats and kinds of work, with one quota floor at 15%."
 />
 
-The board shows the same three rows as the table. Work is delegated down and escalated up one step at a time.
-
 ### Hand off at 50–65% context
 
-This rule is written but I have not yet measured a handoff. When a thread reaches 50–65% of its window, it writes a memory note on the GitHub issue or PR: goal, decisions, open questions, links, next action and files in play. Then the work continues in a fresh context that reads only the issue, the PR and that note. The note lives on GitHub, so any model on any provider can pick it up.
+I have this rule written down, though I haven't measured a live handoff yet: at 50–65% of its context window, a thread posts a memory note on the GitHub issue or PR (goal, decisions, open questions, links, next action and files in play), and a fresh session continues from only the issue, the PR and that note. Keeping the note on GitHub means any model on any provider can pick it up.
 
 {/* TODO(Rishabh): one real handoff. Which thread, how full the window was, and whether the fresh session continued cleanly from the note alone. */}
 
@@ -95,21 +91,21 @@ This rule is written but I have not yet measured a handoff. When a thread reache
 
 ### Prose is not a mechanism
 
-I wrote the whole loop as instructions: read the task, rewrite the brief, pick the model, place the run, log it. Then I asked Claude to review the design. The run log that model choice was supposed to learn from had zero rows. Its only writer was a sentence telling an agent to append a line, and agents skip bookkeeping under load. Two of the tools the instructions named did not exist in that session.
+I first wrote the dispatch loop as instructions: read the task, rewrite the brief, pick the model, place the run, log it. When I had Claude review the setup, the run log that model choice was supposed to learn from had zero rows — nothing wrote to it except an instruction telling the agent to append a line, and two of the tools the instructions named didn't exist in that session.
 
 The fix is boring: a hook writes the log, not the agent, and success is judged from CI and merge, not from the worker saying "done".
 
 ### A parallel notes agent wrote stale facts
 
-While one agent set up a server, I had a second one keeping notes. It wrote "disk not wiped" while the disk was being wiped, and the main agent had to correct it. Two agents writing about the same moving state will disagree. Now the agent doing the work writes the notes.
+While one agent was setting up a server, I ran a second one in parallel to keep notes; it wrote "disk not wiped" while the disk was being wiped, and the main agent had to correct it. The agent doing the work writes its own notes now.
 
 ### Quota died mid-run
 
-The two quota failures above are why the floor exists. Both happened in the middle of a run, not at the start, so the work in progress was lost. A related surprise: one provider looked broken when it was simply not logged in.
+Those two quota failures are why the 15% floor exists — both happened mid-run and lost the work in progress. One provider also looked broken until I noticed its CLI wasn't logged in.
 
 ### An agent deleted `.gitignore`
 
-During a sync of a private notes repo, the agent deleted `.gitignore` and restored it in a follow-up commit. A secrets scan of that repo came back clean, but an agent with write access will sometimes remove the file that protects you.
+During a sync of a private notes repo, an agent deleted `.gitignore` and restored it in a follow-up commit. A secrets scan of the repo came back clean, so nothing leaked, but I hadn't expected an agent to touch `.gitignore` at all.
 
 {/* TODO(Rishabh): how did you notice the deleted .gitignore, and did anything get committed in between? */}
 
@@ -123,7 +119,7 @@ During a sync of a private notes repo, the agent deleted `.gitignore` and restor
   caption="One orchestrator thread, a helper on the current PR, two builder threads with their own worktrees and PRs, and a separate review thread."
 />
 
-In words: the orchestrator thread reads the issue, writes the brief and picks the model. A helper started with `delegate_task` works in the orchestrator's checkout and its result lands on the current PR. A builder thread gets its own worktree, takes one issue and opens one PR. Every PR goes to a review thread run by a different model. Arrows only go down: the manager starts workers, and workers start nothing.
+The orchestrator thread reads the issue, writes the brief and picks the model. A `delegate_task` helper works in the orchestrator's checkout for the current PR, while a builder thread gets its own worktree to take one issue to one PR before handing it to a review thread on a different model.
 
 The provider names in the drawing are examples. Any child can run on any connected provider that has quota left.
 
@@ -131,7 +127,7 @@ The provider names in the drawing are examples. Any child can run on any connect
 
 ## Code
 
-There is very little code. The handoff to a subagent is one tool call. The values in angle brackets are placeholders; the option names come from what each provider reports:
+Handing work to a subagent is a single tool call, using the option names each provider reports:
 
 ```json
 {
@@ -167,7 +163,7 @@ And every ticket carries a block that says what it may touch, which is how the m
 
 ## Results
 
-The numbers are what the agent harness reported for each child run when it finished; I did not ask for them.
+The agent harness reports token usage and elapsed time automatically when each child run finishes.
 
 **The reader.** For the design review, a Sonnet subagent read my notes and the strong model did only the judgement. The reader used 82,788 tokens in 61 seconds across 17 tool calls.
 
@@ -193,10 +189,10 @@ What is not proven: this build ran on Claude models only, and no real ticket has
 
 ## What I recommend
 
-Keep one manager and make it small. It should see conclusions, not file dumps. Send the reading to a cheap model and keep the strong one for judgement.
+Keep the manager thread small by feeding it conclusions rather than file dumps: let a cheaper model do the reading and save the strongest tier for judgement.
 
 Have a different context review the work. The author model missed a critical gap that a cold reader found. That review was the most expensive run in the build and I would pay it again.
 
-Turn any rule that matters into a mechanism. A sentence that says "log the run" produced zero rows.
+Put anything that must run every time in a hook or script — a sentence saying "log the run" produced zero rows.
 
 Don't do thread-per-issue if you pay per token and the tasks are small. Don't run a team at all for a change you can describe in two lines; one thread is enough. And keep the caps low until one issue has gone all the way through.
