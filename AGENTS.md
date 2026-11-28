@@ -21,7 +21,7 @@ Generate `README.md` from `readme.template.md` + `content/site.json` (via `confi
 | `web/src/components/ExcalidrawBoard.astro` | Read-only Excalidraw diagram for Writing posts. SVG is baked at dev/build; the component inlines it (see **Excalidraw boards**) |
 | `web/diagrams/*.json` | Excalidraw scene files the boards load |
 | `web/public/fonts/excalidraw/` | Self-hosted Excalifont + Virgil for board text |
-| `web/src/components/github/` + `web/src/lib/github.ts` | `<RepoCard>` / `<PrCard>` and GitHub link hover previews in Writing posts, from build-time API data (see **GitHub cards and link previews**) |
+| `web/src/components/github/` + `web/src/lib/github.ts` | `<RepoCard>` / `<PrCard>`; `web/src/components/links/` + `web/src/lib/linkPreview.ts` hover previews for GitHub, X and website links in Writing posts, from build-time API data (see **GitHub cards and link previews**) |
 | `.github/workflows/build.yml` | README: on-demand `push` to `master` + `workflow_dispatch` |
 | `.github/workflows/pages.yml` | Site: build `web/` → GitHub Pages (`rishi23root.in`) |
 
@@ -41,7 +41,7 @@ Flow: edit `content/` / toolbox / template → `GITHUB_TOKEN=… npm run build:r
 | Writing post | `content/posts/<slug>.mdx` | Frontmatter required. Home and the Writing pages use `getRenderablePosts()`, so `draft: true` posts appear there (badged `Draft`) in `astro dev` only; RSS, `llms.txt` and redirects use `getPublishedPosts()` and never include drafts |
 | Post share image | `content/posts/<slug>/og.png` + frontmatter `image: /writing/<slug>/og.png` | Served by `web/src/pages/writing/[slug]/og.png.ts` only for published posts (drafts in `astro dev`); never put it in `web/public/` |
 | Excalidraw board in a post | `web/diagrams/<name>.json` + `<ExcalidrawBoard src="/diagrams/<name>.json" />` in the MDX | No import needed; see **Excalidraw boards** below |
-| GitHub card in a post | `<RepoCard owner="…" repo="…" />` or `<PrCard owner="…" repo="…" number={21} />` in the MDX | No import; plain github.com repo/PR links get hover previews automatically; see **GitHub cards and link previews** |
+| GitHub card in a post | `<RepoCard owner="…" repo="…" />` or `<PrCard owner="…" repo="…" number={21} />` in the MDX | No import; plain GitHub, X and website links get hover previews automatically; see **GitHub cards and link previews** |
 | Add/remove Toolbox badge | `toolbox.ts` → `toolbox` array | `{ label, color, logo?, logoColor? }` |
 | Landing / writing / projects UI | `web/src/` | Lee soft-dark folio; nav Home · Projects · Writing; chrome actions: theme then `@` socials; mood-left / text-right; `HeroMoodShell` island; no on-site avatar; skip link first in `BaseLayout.astro` targets `#content` (`<main>`, or `.home-copy` on home, below the header) |
 | Command palette (kbar) | `web/src/components/CommandPalette.astro` | Hidden UI; Cmd/Ctrl+K or `?`; chords `gh`/`gp`/`gw`/`gm` navigate, `tt` toggles theme; boot is tiny, palette chunk lazy-loaded |
@@ -108,7 +108,7 @@ Don't:
 
 ## GitHub cards and link previews
 
-Writing posts can show a repository or pull request as a card, and plain github.com links get a small preview on hover. Both are filled in at build time; the browser never calls the GitHub API.
+Writing posts can show a repository or pull request as a card, and plain GitHub, X and website links get a small preview on hover. Both are filled in at build time; the browser never calls GitHub, X or the linked site.
 
 ```mdx
 <RepoCard owner="rishi23root" repo="rishi23root" />
@@ -117,14 +117,14 @@ Writing posts can show a repository or pull request as a card, and plain github.
 
 - **Data:** `web/src/lib/github.ts` fetches `GET /repos/{owner}/{repo}` and `GET /repos/{owner}/{repo}/pulls/{n}` once per build each (promise cache shared by cards and previews), with `GITHUB_TOKEN` when it's set. The Pages workflow passes the built-in `secrets.GITHUB_TOKEN`; locally it works unauthenticated (60 requests/hour). Any failure (offline, rate limit, 404) logs one warning and the card falls back to a plain labelled link, so the build never fails on GitHub.
 - **Cards:** `web/src/components/github/RepoCard.astro` / `PrCard.astro`, sharing `GithubCardBody.astro`: mono eyebrow (Repository · owner / Pull request · owner/repo), stars (hidden at 0) or PR state, title, description or the first paragraph of the PR body, then language or `+adds −dels · files · commits · author · date`. The whole card is a link. No avatars (the site has no on-site avatar).
-- **Previews:** `[slug].astro` scans the post's MDX source (`findGithubRefs` in `web/src/lib/githubRefs.ts`, fenced code ignored) and renders `GithubLinkPreviews.astro` only when it finds repo or PR links. That component pre-renders one `<template>` per link with the same card body, plus a ~2.7 KB inline script: hover with a mouse (280 ms delay) or keyboard focus opens it under the link; leaving, blur or Escape closes it; it stays open while the pointer is on it. Touch devices just follow the link. Cards themselves never get previews.
+- **Previews:** `[slug].astro` scans the post's MDX source (`findLinkRefs` in `web/src/lib/linkRefs.ts`, fenced/inline code and comments ignored) and renders `web/src/components/links/LinkPreviews.astro` only when it finds previewable links: GitHub repos / PRs (same card body as the cards), GitHub profiles (`GET /users/{login}`), X profiles (`x.com` / `twitter.com/<handle>`, via the keyless `api.fxtwitter.com/<handle>`), and any other website (its `og:` / `twitter:` / `<title>` / meta description, read from the first 512 KB of `<head>`). Links to `siteUrl`, local / LAN / IP hosts and file downloads (`.sh`, `.zip`, …) are skipped. Data lives in `web/src/lib/linkPreview.ts`; every fetch is once per build with an 8 s timeout, and a failure just drops that link's preview. Non-GitHub cards are built by `LinkCardBody.astro`. Website cards show the page's `og:image` (https only), hotlinked live from the source site (`referrerpolicy="no-referrer"`; removed if it fails to load). This is the one exception to the no-remote-images rule below. No avatars. One `<template>` per link plus a small inline script: hover with a mouse (280 ms delay) or keyboard focus opens it under the link; leaving, blur or Escape closes it; it stays open while the pointer is on it. Touch devices just follow the link. Cards themselves never get previews.
 - **Styles:** `.gh-card*` and `.gh-pop` in `web/src/styles/global.css`.
 
 Don't:
 
 - Call the GitHub API from the browser, or ship a token to the client.
 - Make a build fail because GitHub is unreachable; keep the null fallback.
-- Add avatars, OG images or other remote images to cards.
+- Add avatars or other remote images to cards. The only exception is the live `og:image` on website link previews.
 
 ## SEO / frontmatter cheat (canonical site)
 

@@ -44,15 +44,23 @@ function stripFencedCode(source: string): string {
   return out.join('\n')
 }
 
-/** Repo and PR links in a post's MDX source, ignoring fenced/inline code and comments. */
-export function findGithubRefs(source: string): GithubRef[] {
-  const text = stripFencedCode(source).replace(
+/** MDX source with fenced/inline code and HTML/MDX comments removed. */
+export function stripCode(source: string): string {
+  return stripFencedCode(source).replace(
     /(?<!`)(`+)(?!`)(?:(?!\r?\n[ \t]*\r?\n)[\s\S])*?(?<!`)\1(?!`)|<!--[\s\S]*?-->|\{\/\*[\s\S]*?\*\/\}/g,
     '',
   )
+}
+
+/** Every http(s) URL in a post's MDX source outside code and comments, trailing punctuation trimmed. */
+export function findUrls(source: string): string[] {
+  return [...stripCode(source).matchAll(/https?:\/\/[^\s)"'<>\]`{}]+/g)].map(([raw]) => raw.replace(/[.,;:!?)]+$/, ''))
+}
+
+/** Repo and PR links in a post's MDX source, ignoring fenced/inline code and comments. */
+export function findGithubRefs(source: string): GithubRef[] {
   const seen = new Map<string, GithubRef>()
-  for (const [raw] of text.matchAll(/https?:\/\/(?:www\.)?github\.com\/[^\s)"'<>\]]+/g)) {
-    const url = raw.replace(/[.,;:!?)]+$/, '')
+  for (const url of findUrls(source)) {
     const ref = parseGithubUrl(url)
     if (ref) seen.set(refKey(ref), ref)
   }

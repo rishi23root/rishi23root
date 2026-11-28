@@ -1,16 +1,19 @@
 ---
 /**
- * Hover previews for github.com repo / PR links in a post body.
- * Data comes from the same build-time cache as <RepoCard> / <PrCard>; each preview
- * is pre-rendered into a <template>, so the browser never calls the GitHub API.
- * Render it only when the post has GitHub links, so other posts ship no script.
+ * Hover previews for links in a post body: GitHub repos / PRs / profiles, X profiles,
+ * and other websites (OG metadata). All data is fetched at build time and each preview
+ * is pre-rendered into a <template>, so the browser never calls GitHub, X or the site.
+ * Render it only when the post has previewable links, so other posts ship no script.
  */
-import { getLinkPreviews } from '../../lib/github'
-import type { GithubRef } from '../../lib/githubRefs'
-import GithubCardBody from './GithubCardBody.astro'
+import { getLinkPreviews, type PreviewData } from '../../lib/linkPreview'
+import type { LinkRef } from '../../lib/linkRefs'
+import GithubCardBody from '../github/GithubCardBody.astro'
+import LinkCardBody from './LinkCardBody.astro'
 
-type Props = { refs: GithubRef[] }
+type Props = { refs: LinkRef[] }
 const previews = Object.entries(await getLinkPreviews(Astro.props.refs))
+const foot = (d: PreviewData) =>
+  d.kind === 'repo' ? 'github.com · repo' : d.kind === 'pr' ? 'github.com · pr' : d.kind === 'gh-user' ? 'github.com · profile' : d.kind === 'x' ? 'x.com · profile' : d.host
 ---
 
 {
@@ -20,15 +23,15 @@ const previews = Object.entries(await getLinkPreviews(Astro.props.refs))
         {previews.map(([key, data]) => (
           <template data-gh-preview={key}>
             <a class="gh-card" href={data.url} tabindex="-1" target="_blank" rel="noopener noreferrer">
-              <GithubCardBody data={data} fallback={data} />
-              <p class="gh-card-foot">github.com · {data.kind === 'pr' ? 'pr' : 'repo'}</p>
+              {data.kind === 'repo' || data.kind === 'pr' ? <GithubCardBody data={data} fallback={data} /> : <LinkCardBody data={data} />}
+              <p class="gh-card-foot">{foot(data)}</p>
             </a>
           </template>
         ))}
       </div>
 
       <script>
-        import { parseGithubUrl, refKey } from '../../lib/githubRefs'
+        import { linkKey, parseLink } from '../../lib/linkRefs'
 
         const SHOW_DELAY = 280
         const HIDE_DELAY = 160
@@ -106,11 +109,11 @@ const previews = Object.entries(await getLinkPreviews(Astro.props.refs))
             hideTimer = window.setTimeout(hide, HIDE_DELAY)
           }
 
-          document.querySelectorAll<HTMLAnchorElement>('.post-body a[href*="github.com/"]').forEach((link) => {
+          document.querySelectorAll<HTMLAnchorElement>('.post-body a[href^="http"]').forEach((link) => {
             if (link.closest('.gh-card')) return
-            const ref = parseGithubUrl(link.href)
+            const ref = parseLink(link.href)
             if (!ref) return
-            const key = refKey(ref)
+            const key = linkKey(ref)
             if (!templates.has(key)) return
             link.addEventListener('pointerenter', (e) => {
               if (e.pointerType !== 'mouse') return

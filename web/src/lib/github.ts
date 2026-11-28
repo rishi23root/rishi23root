@@ -36,6 +36,18 @@ export type PrData = {
   commits: number
 }
 
+export type UserData = {
+  kind: 'gh-user'
+  login: string
+  url: string
+  name: string | null
+  bio: string | null
+  isOrg: boolean
+  followers: number
+  repos: number
+  location: string | null
+}
+
 const API = 'https://api.github.com'
 const cache = new Map<string, Promise<unknown>>()
 const warnedPaths = new Set<string>()
@@ -70,7 +82,7 @@ const LANGUAGE_COLORS: Record<string, string> = {
 
 export function getRepo(owner: string, repo: string): Promise<RepoData | null> {
   const ref: GithubRef = { kind: 'repo', owner, repo }
-  return cached(ref, async () => {
+  return cached(refKey(ref), async () => {
     const r = await api<any>(`/repos/${owner}/${repo}`)
     if (!r) return null
     return {
@@ -88,7 +100,7 @@ export function getRepo(owner: string, repo: string): Promise<RepoData | null> {
 
 export function getPr(owner: string, repo: string, number: number): Promise<PrData | null> {
   const ref: GithubRef = { kind: 'pr', owner, repo, number }
-  return cached(ref, async () => {
+  return cached(refKey(ref), async () => {
     const p = await api<any>(`/repos/${owner}/${repo}/pulls/${number}`)
     if (!p) return null
     const state: PrState = p.merged_at ? 'merged' : p.state === 'closed' ? 'closed' : p.draft ? 'draft' : 'open'
@@ -111,11 +123,22 @@ export function getPr(owner: string, repo: string, number: number): Promise<PrDa
   })
 }
 
-/** Preview data for a post's repo/PR links, keyed by `refKey`; refs that fail to load are left out. */
-export async function getLinkPreviews(refs: GithubRef[]): Promise<Record<string, RepoData | PrData>> {
-  const load = (ref: GithubRef) => (ref.kind === 'pr' ? getPr(ref.owner, ref.repo, ref.number) : getRepo(ref.owner, ref.repo))
-  const entries = await Promise.all(refs.map(async (ref) => [refKey(ref), await load(ref)] as const))
-  return Object.fromEntries(entries.filter((e): e is readonly [string, RepoData | PrData] => e[1] != null))
+export function getUser(login: string): Promise<UserData | null> {
+  return cached(`gh:${login.toLowerCase()}`, async () => {
+    const u = await api<any>(`/users/${login}`)
+    if (!u) return null
+    return {
+      kind: 'gh-user',
+      login: u.login ?? login,
+      url: u.html_url ?? `https://github.com/${login}`,
+      name: u.name || null,
+      bio: u.bio ? String(u.bio).replace(/\s+/g, ' ').trim() : null,
+      isOrg: u.type === 'Organization',
+      followers: u.followers ?? 0,
+      repos: u.public_repos ?? 0,
+      location: u.location || null,
+    }
+  })
 }
 
 export function formatCount(n: number): string {
@@ -127,8 +150,7 @@ export function formatShortDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
-function cached<T>(ref: GithubRef, load: () => Promise<T>): Promise<T> {
-  const key = refKey(ref)
+function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   if (!cache.has(key)) cache.set(key, load())
   return cache.get(key) as Promise<T>
 }

@@ -1,0 +1,77 @@
+---
+/** Card body for non-repo link previews: GitHub profile, X profile, or a website's OG metadata. */
+import { formatCount, type UserData } from '../../lib/github'
+import type { SiteData, XData } from '../../lib/linkPreview'
+
+type Props = { data: UserData | XData | SiteData }
+const { data } = Astro.props
+const n = (v: number) => formatCount(v)
+---
+
+{
+  data.kind === 'site' && data.image ? (
+    <img
+      class="gh-card-media"
+      src={data.image}
+      alt=""
+      width="1200"
+      height="630"
+      decoding="async"
+      referrerpolicy="no-referrer"
+      onerror="this.remove()"
+    />
+  ) : null
+}
+
+<div class="gh-card-top">
+  <span class="gh-card-eyebrow">
+    {
+      data.kind === 'site' ? (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5Z" />
+        </svg>
+      ) : data.kind === 'x' ? (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 4.5 19 19.5M19 4.5l-5.6 6M10.6 13.5 5 19.5" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8.5" r="3.5" />
+          <path d="M5 19.5c.8-3.4 3.6-5.5 7-5.5s6.2 2.1 7 5.5" />
+        </svg>
+      )
+    }
+    {
+      data.kind === 'site' ? (
+        <span>{data.siteName && data.siteName.toLowerCase() !== data.host ? `${data.siteName} · ${data.host}` : data.host}</span>
+      ) : data.kind === 'x' ? (
+        <span>X · @{data.handle}</span>
+      ) : (
+        <span>{data.isOrg ? 'Organization' : 'Profile'} · {data.login}</span>
+      )
+    }
+  </span>
+</div>
+
+<p class="gh-card-title">{data.kind === 'site' ? data.title : data.name ?? (data.kind === 'x' ? `@${data.handle}` : data.login)}</p>
+
+{data.kind === 'site' && data.description ? <p class="gh-card-desc">{data.description}</p> : null}
+{data.kind !== 'site' && data.bio ? <p class="gh-card-desc">{data.bio}</p> : null}
+
+{
+  data.kind === 'x' ? (
+    <p class="gh-card-meta">
+      <span>{n(data.followers)} followers</span>
+      <span>{n(data.following)} following</span>
+      <span>{n(data.posts)} posts</span>
+      {data.location ? <span>{data.location}</span> : null}
+    </p>
+  ) : data.kind === 'gh-user' ? (
+    <p class="gh-card-meta">
+      {data.isOrg ? null : <span>{n(data.followers)} followers</span>}
+      <span>{n(data.repos)} repos</span>
+      {data.location ? <span>{data.location}</span> : null}
+    </p>
+  ) : null
+}
