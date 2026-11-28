@@ -4,7 +4,13 @@ import SiteChrome from '../components/SiteChrome.astro'
 import HeroMoodShell from '../components/HeroMoodShell'
 import { firstMoodPreloadScript } from '../components/moods/preload'
 import { DESKTOP_MQ } from '../components/moods/media'
-import { getFeaturedProjects, githubAvatarUrl, site, socialLinks } from '../lib/site'
+import {
+  externalLinkAttrs,
+  getFeaturedProjects,
+  githubAvatarUrl,
+  site,
+  socialLinks,
+} from '../lib/site'
 import { getRenderablePosts, isoDay, postPath } from '../lib/posts'
 
 const posts = (await getRenderablePosts()).slice(0, 5)
@@ -151,7 +157,7 @@ const personJsonLd = {
             {
               projects.map((project) => (
                 <li class="hover-row">
-                  <a class="row-link" href={project.url}>{project.title}</a>
+                  <a class="row-link" href={project.url} {...externalLinkAttrs(project.url)}>{project.title}</a>
                   {project.blurb ? <span class="blurb">{project.blurb}</span> : null}
                 </li>
               ))

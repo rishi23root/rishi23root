@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config'
 import { unified } from '@astrojs/markdown-remark'
+import { rehypeExternalLinks } from './src/lib/rehypeExternalLinks.ts'
 import { rehypePublicImageSize } from './src/lib/rehypePublicImageSize.ts'
 import { rehypeTableLabels } from './src/lib/rehypeTableLabels.ts'
 import mdx from '@astrojs/mdx'
@@ -7,6 +8,8 @@ import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
 import { readdirSync, readFileSync } from 'node:fs'
 import { excalidrawBake } from './scripts/excalidraw-integration.mjs'
+
+const SITE_URL = 'https://rishi23root.in'
 
 const posts = readdirSync(new URL('../content/posts/', import.meta.url))
   .filter((file) => /\.mdx?$/.test(file))
@@ -26,7 +29,7 @@ const latestPostDate = posts.reduce(
 const postDates = new Map(posts.map((post) => [post.slug, new Date(post.updated ?? post.date)]))
 
 export default defineConfig({
-  site: 'https://rishi23root.in',
+  site: SITE_URL,
   output: 'static',
   trailingSlash: 'always',
   server: { host: '0.0.0.0' },
@@ -71,7 +74,11 @@ export default defineConfig({
       defaultColor: false,
     },
     processor: unified({
-      rehypePlugins: [rehypePublicImageSize, rehypeTableLabels],
+      rehypePlugins: [
+        rehypePublicImageSize,
+        rehypeTableLabels,
+        [rehypeExternalLinks, { siteUrl: SITE_URL }],
+      ],
     }),
   },
 })
