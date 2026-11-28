@@ -181,12 +181,6 @@ I open that name from the PC and pair. A browser treats the raw tailnet address 
 
 ## What failed
 
-### Ubuntu went onto the USB stick first
-
-My first install put Ubuntu on the installer pendrive instead of the SSD. The storage screen lists every disk. The right one is the one near 238 GB; the pendrive is the small one with a USB brand in its name. Read the summary screen before confirming.
-
-{/* TODO(Rishabh): one or two sentences on how you noticed (what happened on reboot?). The vault only records that it happened. */}
-
 ### zram came up wrong
 
 The first time, zram came up as lz4 at 5.5 GB because the module was already in use. After a reset it ran as zstd at 10.9 GB. Check with `zramctl` instead of trusting the config file.
