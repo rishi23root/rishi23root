@@ -176,7 +176,6 @@ const pageJsonLd = [
               projects.map((project) => (
                 <li class="hover-row">
                   <a class="row-link" href={project.url} {...externalLinkAttrs(project.url)}>{project.title}</a>
-                  {project.role ? <span class="post-list-meta">{project.role}</span> : null}
                   {project.blurb ? <span class="blurb">{project.blurb}</span> : null}
                 </li>
               ))
