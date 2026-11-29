@@ -1,0 +1,191 @@
+---
+title: 'My 2021 pull requests to the Maryam OSINT framework: four merged, three closed'
+date: 2026-11-29
+slug: maryam-osint-pull-requests
+summary: In 2021 I opened seven pull requests against the Maryam OSINT framework; four were merged and three were closed, and the review threads show what each one ran into.
+draft: true
+author: Rishabh
+tags: [python, osint, open-source]
+---
+
+{/* TODO(Rishabh): Approve or change the title, summary, tags and date. */}
+
+## TL;DR
+
+In April and May 2021 I opened seven pull requests against Maryam. Four were merged: an Instagram search rework, SepiaSearch and Creative Commons search modules, and a DuckDuckGo fix. Three were closed unmerged: a cleanup of the entry-point script, an output formatting change and a downloader utility.
+
+## What problem I had
+
+<RepoCard owner="saeeddhqan" repo="Maryam" />
+
+Maryam is an open-source intelligence (OSINT) framework written in Python. Its repository is now archived. This post is rebuilt from the public pull requests, issues and review comments.
+
+{/* TODO(Rishabh): How did you find Maryam, and why did you start contributing to it? */}
+
+{/* TODO(Rishabh): Issues 168 and 169 mention a GSoC proposal. Should the post talk about GSoC? If yes, what happened with the proposal? */}
+
+## What I tried
+
+In the order I opened the pull requests:
+
+1. **PR 130:** a cleanup of the `maryam` entry-point script, small `core.py` changes and two `__init__.py` files.
+2. **PR 160:** a new Instagram util, a reworked Instagram search module and a set of smaller changes.
+3. **PR 176:** changes to how results are printed.
+4. **PR 185:** a SepiaSearch module. Sepia Search is a video search engine for PeerTube channels.
+5. **PR 199:** a search module for Creative Commons.
+6. **PR 224:** a fix for DuckDuckGo search.
+7. **PR 234:** a downloader utility and a `webget` module that used it.
+
+I also opened feature requests. Several didn't go ahead as proposed:
+
+- **Library extraction from sites (issue 161):** the maintainer asked about `retirejs` and wrote "taken". I answered that I was thinking of something in Python, and the issue was closed.
+- **MAC and IP changer (issue 162):** the maintainer said no to the MAC part. For IPs, they pointed me to issue 148, where the plan was to use free proxies and Tor proxies.
+- **Shodan and searx modules (issues 168 and 200):** the project already had them.
+- **dnsdumpster (issue 169):** it was already there as a source in the DNS search module. The maintainer asked me to pick an item from the project's TODO list instead.
+
+{/* TODO(Rishabh): Why these modules (Instagram, SepiaSearch, Creative Commons)? Did you pick them from the TODO list? */}
+
+## What worked
+
+### The Instagram rework (PR 160)
+
+<PrCard owner="saeeddhqan" repo="Maryam" number={160} />
+
+I added `core/util/instagram.py`, which collects account details, post links, followers and following. If it can't find the account, it lists similar usernames. The search module gained an `instagram` engine and a `session_id` option. When the maintainer asked what that was, I explained that it comes from a logged-in account and is used to get more data about the target account.
+
+The maintainer's first review was "It's huge. I need help! You should have told me that what you want to do." They left many notes about spacing and quotes, and later wrote that they wouldn't review further until those were fixed. I replied that I had not committed from the newly changed file the last time.
+
+The merged result isn't only my work. 11 of the 27 commits are the maintainer's. They fixed style and hard-coded values, deleted the two `__init__.py` files, removed the util's `User-Agent` header and restructured the search module. The restructure included making the module stop with an error when the `instagram` engine is selected without a session ID. The thread ends with "good job."
+
+<Callout tone="warning">A session cookie gives access to the account it came from. Treat it like a password: keep it out of commits, screenshots and bug reports.</Callout>
+
+{/* TODO(Rishabh): Keep or drop the cookie warning above. It is general security advice and does not come from the PR thread. */}
+
+{/* TODO(Rishabh): Whose account did you test with, and how did the Instagram work feel to build? Is there anything about scraping follower data that you would say differently today? */}
+
+### SepiaSearch (PR 185)
+
+<PrCard owner="saeeddhqan" repo="Maryam" number={185} />
+
+Before the pull request I opened issue 173. The maintainer told me to check the SepiaSearch API and pointed to the searx engine for it as a reference. I posted a short `requests` script against the API in the issue, then built the module.
+
+The review asked me to remove unused imports, drop the shared output changes (see below) and send the request through the framework's own `self.framework.request(...)` instead of calling `requests` directly. It merged the day after I opened it.
+
+### Creative Commons (PR 199)
+
+<PrCard owner="saeeddhqan" repo="Maryam" number={199} />
+
+This one follows the same layout as SepiaSearch, and adds pagination. The maintainer wrote "looks great. show me a picture for results." and asked for `try/except/else` around the request. I added that, posted a screenshot, and it merged the same day I opened it.
+
+### The DuckDuckGo fix (PR 224)
+
+<PrCard owner="saeeddhqan" repo="Maryam" number={224} />
+
+I reported that DuckDuckGo search was "working weird": sometimes it gave results back and sometimes it didn't. My change wrapped the building of each result in a `try` block, so a result that raised an error was skipped. A reviewer asked whether it should name a specific exception. The maintainer answered "I'll fix this error completely. So, no." and merged it.
+
+{/* TODO(Rishabh): Did you find which exception was raised, or why? The PR does not say. */}
+
+## What failed
+
+### The entry-point cleanup (PR 130)
+
+<PrCard owner="saeeddhqan" repo="Maryam" number={130} />
+
+The maintainer thought I hadn't used the latest release. They wrote that the changes to the `maryam` file and the `__init__.py` files were acceptable, and asked me to remove the rest. A second reviewer tested the tool and said it worked the same, but called the `__init__.py` files unnecessary and left style notes. The pull request was closed. Its commits show up again in PR 160, where the maintainer deleted both `__init__.py` files.
+
+PR 160 also bundled cleanup with the feature. A reviewer asked me not to put so many unrelated changes in one pull request, because it is hard to review and they might want to keep only a few of them.
+
+### The output formatting change (PR 176)
+
+<PrCard owner="saeeddhqan" repo="Maryam" number={176} />
+
+This added a `print_special` function and changed how nested results were printed. I opened it without a description and added one later. It was closed the same day with no maintainer comment.
+
+The same commit was the first one in PR 185. There the maintainer did comment: "we don't need it" on `print_special`, and "no" on the new `end` argument to `alert`. I undid those changes before the merge.
+
+### The downloader (PR 234)
+
+<PrCard owner="saeeddhqan" repo="Maryam" number={234} />
+
+I opened issue 227 for this. The maintainer replied that it should be a util class, not a module, and should be used as an option in the crawler. My pull request added the util class and also a new `osint/webget` module.
+
+In the review, they asked again for it to be a crawler option, and said they wanted to finish a change to Maryam's architecture before merging. Their next comment asked me to resolve conflicts and add that option. I answered that it was already there as the `-g` flag, which was on `webget`. They explained that they meant the crawler module itself, with an example: `crawler -d blackhat.com -l 5 --save pdf,docx`. The thread has no reply from me after that, and the pull request was closed six days later.
+
+{/* TODO(Rishabh): Why did PR 234 stop there? */}
+
+{/* TODO(Rishabh): What did these three closed PRs teach you? */}
+
+### Bugs I can see in the Creative Commons diff
+
+The merged diff shows two problems that the review comments don't mention:
+
+- In `send_request`, the `except` branch logs an error but returns nothing. The caller unpacks two values, so an exception from the request would then raise a `TypeError`.
+- The first request sends no page number. When there is more than one page and the limit isn't reached yet, the pagination loop starts again at `page=1`. If the API defaults to the first page, those results are collected twice.
+
+I haven't run this code again to reproduce either one.
+
+{/* TODO(Rishabh): These two come from reading the diff while drafting, not from the PR thread. Keep them in your voice, or cut this subsection. */}
+
+## Architecture
+
+The SepiaSearch and Creative Commons modules each have two files:
+
+- `core/util/<name>.py` holds a `main` class. It takes the query and limit, calls the API in `run_crawl()` and exposes `collected_data` and `total_result_found`.
+- `modules/search/<name>.py` holds a `meta` dictionary (name, version, options, examples), `module_api()`, which runs the util, saves the output and returns it, and `module_run()`, which prints it.
+
+The module reaches its util through the framework, as `self.sepiasearch(query, limit)`.
+
+## Code
+
+These are the two functions in the SepiaSearch module, as merged in 2021:
+
+```python
+def module_api(self):
+    query = self.options['query']
+    limit = self.options['limit']
+    run = self.sepiasearch(query, limit)
+    run.run_crawl()
+    output = {}
+    count = run.total_result_found
+    data = run.collected_data
+    if count:
+        output['Total Results'] = count 
+
+    output['results'] = []
+    
+    if data:
+        output['results'].extend(data)
+    
+    self.save_gather(output, 'search/sepiasearch', query, output=self.options['output'])
+    return output
+    
+def module_run(self):
+    self.alert_results(module_api(self))
+```
+
+Full files at the merge commit: [the module](https://github.com/saeeddhqan/Maryam/blob/3338cb72f093d1cf768971816a39e6c90fb9fb76/modules/search/sepiasearch.py) and [the util](https://github.com/saeeddhqan/Maryam/blob/3338cb72f093d1cf768971816a39e6c90fb9fb76/core/util/sepiasearch.py).
+
+## Results
+
+| Pull request | What it did | Diff size | Merged (UTC) |
+| --- | --- | --- | --- |
+| 160 | Instagram util and search module rework | +429 −83, 6 files | 10 April 2021 |
+| 185 | SepiaSearch module | +113 −2 | 13 April 2021 |
+| 199 | Creative Commons module | +128 −1 | 17 April 2021 |
+| 224 | DuckDuckGo result handling | +9 −6 | 5 May 2021 |
+
+The sizes are GitHub's totals for each pull request, so PR 160 includes the maintainer's commits. These are the results at merge time. I haven't tested whether any of these modules still work, and I have no usage numbers.
+
+{/* TODO(Rishabh): Is there any outcome beyond the merges that you want to include? */}
+
+## What I recommend
+
+These come straight from what reviewers asked for in the threads above:
+
+- **Say what you plan to build before a large change.** On PR 160, one reviewer asked for an approved issue before adding modules, to help avoid conflicts, and the maintainer wanted to have been told first.
+- **Keep unrelated cleanup out of a feature pull request.** It is harder to review, and the maintainer may want only part of it.
+- **Match the project's style before asking for review.** On PR 160, the maintainer paused the review until formatting was fixed.
+- **Use the framework's own helpers**, such as its request method.
+- **Check that your code follows the design agreed in the issue.** On PR 234, the maintainer wanted a crawler option, and asked for it more than once.
+
+{/* TODO(Rishabh): Do you agree with these? What would you do differently, and what would you tell a first-time contributor? */}
