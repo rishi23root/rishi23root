@@ -2808,13 +2808,15 @@ html[data-theme='dark'] .excal-stage svg {
   );
 }
 
-/* Always occupies its slot (2.25rem) so sibling CTAs don't jump when it fades. */
+/* Takes no room until .is-visible, then opens while it fades in. Row layouts
+   collapse the width; the TOC column (below) collapses the height. */
 .post-progress {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  max-width: 100%;
   height: 2.25rem;
+  max-width: 0;
+  overflow: hidden;
   padding: 0;
   border: 0;
   background: none;
@@ -2828,10 +2830,14 @@ html[data-theme='dark'] .excal-stage svg {
   transition:
     opacity var(--dur) var(--ease-out),
     transform var(--dur) var(--ease-out),
+    max-width var(--dur) var(--ease-out),
+    height var(--dur) var(--ease-out),
+    margin-bottom var(--dur) var(--ease-out),
     visibility 0s linear var(--dur);
 }
 
 .post-progress.is-visible {
+  max-width: 12rem;
   opacity: 1;
   transform: none;
   pointer-events: auto;
@@ -2839,6 +2845,9 @@ html[data-theme='dark'] .excal-stage svg {
   transition:
     opacity var(--dur) var(--ease-out),
     transform var(--dur) var(--ease-out),
+    max-width var(--dur) var(--ease-out),
+    height var(--dur) var(--ease-out),
+    margin-bottom var(--dur) var(--ease-out),
     visibility 0s linear 0s;
 }
 
@@ -3045,6 +3054,18 @@ html[data-theme='dark'] .excal-stage svg {
   .post-layout:has(.post-toc) .post-rail-ctas {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  /* The negative margin cancels the column gap while the slot is closed. */
+  .post-layout:has(.post-toc) .post-progress {
+    max-width: 100%;
+    height: 0;
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+
+  .post-layout:has(.post-toc) .post-progress.is-visible {
+    height: 2.25rem;
+    margin-bottom: 0;
   }
 
   /* No headings → no TOC: single column, shell matches the article */
