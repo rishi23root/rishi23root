@@ -183,9 +183,7 @@ That is 548,808 tokens across 5 runs. The one tier 1 run, the Opus review, was 2
 
 That review found 25 issues, 1 critical: one kind of task had no step that wrote the list of files a ticket may touch, so the junior seat would have refused its own first ticket. All 25 were fixed before the first commit. The behaviour test passed all 5 requests and reported 13 unclear sentences.
 
-What is not proven: this build ran on Claude models only, and no real ticket has yet gone through build, review and ship under these rules. The pilot is one issue, one thread, one PR.
-
-{/* TODO(Rishabh): this paragraph may be out of date. Since it was written, PRs #102 to #104 on this repo went through build, review and merge. If that was the pilot, replace the paragraph with its result, and add one cross-provider run with numbers (for example a Claude builder reviewed by Codex). */}
+The five-helper build above ran on Claude models only. Since then, real tickets on this repo have gone through build, review and merge: #102–#104 and #118, where Claude Sonnet built the change, Codex reviewed it, and I merged it.
 
 ## What I recommend
 
