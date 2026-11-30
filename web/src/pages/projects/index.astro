@@ -27,7 +27,7 @@ const monogram = (title: string) =>
     .map((word) => [...word][0])
     .join('')
 
-const projects = ordered.map((project, index) => {
+const projects = ordered.map((project) => {
   const tags = normalizeProjectTags(project.tags)
   const cats = project.categories ?? []
   const host = projectHostLabel(project.url)
@@ -36,8 +36,8 @@ const projects = ordered.map((project, index) => {
     tags,
     cats,
     host,
-    number: String(index + 1).padStart(2, '0'),
     monogram: monogram(project.title),
+    linkLabel: host.startsWith('github.com') ? 'GitHub' : 'Live site',
     external: isExternalHref(project.url),
     search: [
       project.title,
@@ -100,21 +100,26 @@ const itemListJsonLd = {
                 </button>
               ))}
             </div>
-            <div class="project-search-row">
+            <label class="project-search">
+              <svg class="project-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <path d="m10.5 10.5 3.25 3.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
               <input
                 type="search"
-                class="project-search"
-                placeholder="Search projects…"
+                placeholder="Search"
                 aria-label="Search projects"
                 autocomplete="off"
                 spellcheck="false"
                 data-project-search
               />
-              <span class="project-count" aria-live="polite" data-project-count>
-                {projects.length} projects
-              </span>
-            </div>
+            </label>
           </div>
+
+          <p class="project-status" aria-live="polite" hidden data-project-status>
+            <span data-project-status-text></span>
+            <button type="button" class="project-reset" data-project-reset>Clear</button>
+          </p>
 
           <ul class="project-grid reveal" style="--i: 2" data-project-list>
             {projects.map((project) => (
@@ -124,56 +129,55 @@ const itemListJsonLd = {
                 data-cats={project.cats.join(' ')}
                 data-search={project.search}
               >
-                <div class:list={['project-plate', !project.image && 'is-type']}>
-                  {project.image ? (
-                    <img
-                      src={project.image}
-                      alt={project.imageAlt}
-                      width="960"
-                      height="600"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <span class="project-plate-mono" aria-hidden="true">{project.monogram}</span>
-                  )}
-                  <span class="project-plate-num" aria-hidden="true">{project.number}</span>
-                </div>
-                <div class="project-card-body">
-                  <p class="project-card-eyebrow">
-                    {project.cats.map((id) => categoryLabel.get(id) ?? id).join(' · ')}
-                  </p>
-                  <h2 class="project-card-title">
-                    <a class="row-link" href={project.url} {...externalLinkAttrs(project.url)}>
-                      {project.title}
-                    </a>
-                  </h2>
-                  {project.blurb ? <p class="project-card-blurb">{project.blurb}</p> : null}
-                  {project.role ? <p class="project-card-role">{project.role}</p> : null}
-                  <p class="project-card-foot">
-                    <span class="project-card-host">
-                      {project.host}
-                      {project.external ? (
-                        <svg class="project-card-arrow" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true">
-                          <path d="M3.5 2.5h6v6M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" />
-                        </svg>
+                <div class="project-card-inner">
+                  <div class:list={['project-plate', !project.image && 'is-type']}>
+                    {project.image ? (
+                      <img
+                        src={project.image}
+                        alt={project.imageAlt}
+                        width="960"
+                        height="600"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span class="project-plate-mono" aria-hidden="true">{project.monogram}</span>
+                    )}
+                  </div>
+                  <div class="project-card-body">
+                    <p class="project-card-eyebrow">
+                      {project.cats.map((id) => categoryLabel.get(id) ?? id).join(' · ')}
+                    </p>
+                    <h2 class="project-card-title">
+                      <a class="row-link" href={project.url} {...externalLinkAttrs(project.url)}>
+                        {project.title}
+                      </a>
+                    </h2>
+                    {project.blurb ? <p class="project-card-blurb">{project.blurb}</p> : null}
+                    {project.role ? <p class="project-card-role">{project.role}</p> : null}
+                    <p class="project-card-foot">
+                      {project.tags.length ? (
+                        <span class="project-card-tags">{project.tags.join(' · ')}</span>
                       ) : null}
-                    </span>
-                    {project.tags.length ? (
-                      <span class="project-card-tags">{project.tags.join(' · ')}</span>
-                    ) : null}
-                  </p>
+                      <span class="project-card-link" title={project.host}>
+                        {project.linkLabel}
+                        {project.external ? (
+                          <svg class="project-card-arrow" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true">
+                            <path d="M3.5 2.5h6v6M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" />
+                          </svg>
+                        ) : null}
+                      </span>
+                    </p>
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
 
-          <p class="empty project-empty" hidden data-project-empty>
-            No matching projects.{' '}
-            <button type="button" class="project-reset" data-project-reset>
-              Reset filters
-            </button>
-          </p>
+          <div class="project-empty" hidden data-project-empty>
+            <p data-project-empty-text>No projects match that.</p>
+            <button type="button" class="project-reset" data-project-reset>Show all projects</button>
+          </div>
         </>
       ) : (
         <p class="empty">No projects yet.</p>
@@ -188,16 +192,31 @@ const itemListJsonLd = {
       if (!filtersRoot || !list) return
 
       const searchInput = filtersRoot.querySelector('[data-project-search]')
-      const countEl = filtersRoot.querySelector('[data-project-count]')
       const catButtons = Array.from(filtersRoot.querySelectorAll('[data-project-cat]'))
       const items = Array.from(list.querySelectorAll('[data-project-item]'))
+      const statusEl = document.querySelector('[data-project-status]')
+      const statusText = document.querySelector('[data-project-status-text]')
       const emptyEl = document.querySelector('[data-project-empty]')
-      const resetBtn = document.querySelector('[data-project-reset]')
+      const resetBtns = Array.from(document.querySelectorAll('[data-project-reset]'))
+      const emptyText = document.querySelector('[data-project-empty-text]')
+      const catBar = filtersRoot.querySelector('.project-cat-bar')
 
-      const validCats = new Set(catButtons.map((btn) => btn.dataset.projectCat ?? ''))
+      // On phones the chip row scrolls sideways; keep the active chip in view.
+      const revealActive = () => {
+        const btn = catButtons.find((b) => (b.dataset.projectCat ?? '') === activeCat)
+        if (!catBar || !btn || catBar.scrollWidth <= catBar.clientWidth) return
+        const left = btn.offsetLeft - catBar.offsetLeft
+        const right = left + btn.offsetWidth
+        if (left < catBar.scrollLeft) catBar.scrollLeft = left - 20
+        else if (right > catBar.scrollLeft + catBar.clientWidth) catBar.scrollLeft = right - catBar.clientWidth + 20
+      }
+
+      const labelOf = new Map(
+        catButtons.map((btn) => [btn.dataset.projectCat ?? '', btn.firstChild?.textContent?.trim() ?? '']),
+      )
       const params = new URLSearchParams(window.location.search)
       const initialCat = (params.get('type') ?? '').trim().toLowerCase()
-      let activeCat = validCats.has(initialCat) ? initialCat : ''
+      let activeCat = labelOf.has(initialCat) ? initialCat : ''
       let query = (params.get('q') ?? '').trim()
 
       if (searchInput && query) searchInput.value = query
@@ -213,30 +232,48 @@ const itemListJsonLd = {
 
       const apply = (updateUrl) => {
         const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
+        const matchesQuery = (item) => {
+          const haystack = item.dataset.search ?? ''
+          return tokens.every((token) => haystack.includes(token))
+        }
+        const catsOf = (item) => (item.dataset.cats ?? '').split(' ')
         let shown = 0
 
         for (const item of items) {
-          const cats = (item.dataset.cats ?? '').split(' ')
-          const haystack = item.dataset.search ?? ''
-          const match =
-            (!activeCat || cats.includes(activeCat)) &&
-            tokens.every((token) => haystack.includes(token))
+          const match = matchesQuery(item) && (!activeCat || catsOf(item).includes(activeCat))
           item.hidden = !match
           if (match) shown++
         }
 
+        // Chip counts follow the search, so each chip says what it would show.
         for (const btn of catButtons) {
-          const isCurrent = (btn.dataset.projectCat ?? '') === activeCat
+          const id = btn.dataset.projectCat ?? ''
+          const isCurrent = id === activeCat
           btn.classList.toggle('is-active', isCurrent)
           btn.setAttribute('aria-pressed', String(isCurrent))
+          const count = items.filter((item) => matchesQuery(item) && (!id || catsOf(item).includes(id))).length
+          const countEl = btn.querySelector('.project-cat-count')
+          if (countEl) countEl.textContent = String(count)
+          btn.classList.toggle('is-empty', count === 0 && !isCurrent)
         }
 
-        if (countEl) {
-          const total = items.length
-          countEl.textContent =
-            activeCat || tokens.length ? `${shown} of ${total}` : `${total} projects`
+        const filtered = Boolean(activeCat || tokens.length)
+        if (statusEl && statusText) {
+          statusEl.hidden = !filtered || shown === 0
+          const parts = [`${shown} of ${items.length}`]
+          if (activeCat) parts.push(labelOf.get(activeCat) ?? activeCat)
+          if (tokens.length) parts.push(`\u201c${query}\u201d`)
+          statusText.textContent = parts.join(' \u00b7 ')
         }
-        if (emptyEl) emptyEl.hidden = shown > 0
+        if (emptyEl) {
+          emptyEl.hidden = shown > 0
+          if (emptyText) {
+            const where = activeCat ? ` in ${labelOf.get(activeCat) ?? activeCat}` : ''
+            emptyText.textContent = tokens.length
+              ? `No projects match \u201c${query}\u201d${where}.`
+              : `No projects${where}.`
+          }
+        }
         if (updateUrl) syncUrl()
       }
 
@@ -244,6 +281,7 @@ const itemListJsonLd = {
         btn.addEventListener('click', () => {
           activeCat = btn.dataset.projectCat ?? ''
           apply(true)
+          revealActive()
         })
       }
 
@@ -270,15 +308,18 @@ const itemListJsonLd = {
         }
       })
 
-      resetBtn?.addEventListener('click', () => {
-        activeCat = ''
-        query = ''
-        if (searchInput) searchInput.value = ''
-        apply(true)
-        searchInput?.focus()
-      })
+      for (const btn of resetBtns) {
+        btn.addEventListener('click', () => {
+          activeCat = ''
+          query = ''
+          if (searchInput) searchInput.value = ''
+          apply(true)
+          catButtons[0]?.focus()
+        })
+      }
 
       apply(false)
+      revealActive()
     })()
   </script>
 </BaseLayout>

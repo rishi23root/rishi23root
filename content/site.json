@@ -188,7 +188,7 @@
     },
     {
       "title": "Social Kings",
-      "role": "Client work: browser extension and landing site",
+      "role": "Browser extension and landing site",
       "blurb": "Browser extension for social media engagement",
       "url": "https://socialkings-landing.vercel.app",
       "image": "/projects/social-kings.webp",
@@ -200,7 +200,7 @@
     },
     {
       "title": "GoodPuff",
-      "role": "Client work, with Tushar (branding) and Sid (website preview)",
+      "role": "With Tushar (branding) and Sid (website preview)",
       "blurb": "Brand and storefront for a nicotine-free aroma inhaler",
       "url": "https://good-puff-xi.vercel.app",
       "image": "/projects/goodpuff.webp",
@@ -212,9 +212,11 @@
     },
     {
       "title": "Bidding Karo",
-      "role": "Client work: Expo app with sign-in, push alerts and bidding",
+      "role": "Expo app with sign-in, push alerts and bidding",
       "blurb": "Mobile app for a B2B e-auction marketplace",
-      "url": "https://biddingkaro.com",
+      "url": "https://biddingkaro.in",
+      "image": "/projects/bidding-karo.webp",
+      "imageAlt": "Bidding Karo home page: \u201cPremium E-Auction Bidding\u201d hero with a gavel and a Bid now button",
       "categories": ["client"],
       "tags": ["react-native", "expo", "mobile"],
       "order": 12,
@@ -223,7 +225,6 @@
     {
       "title": "Event Management",
       "repo": "rishi23root/Event-Management",
-      "role": "Client work",
       "blurb": "Event sign-ups connecting NGOs and volunteers",
       "url": "https://github.com/rishi23root/Event-Management",
       "image": "/projects/event-management.webp",
@@ -235,7 +236,7 @@
     },
     {
       "title": "Trikala Architects",
-      "role": "Client work: studio website",
+      "role": "Studio website",
       "blurb": "Website for an architecture and design studio",
       "url": "https://www.trikalarchitects.com",
       "image": "/projects/trikala-architects.webp",

@@ -1563,14 +1563,15 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
 }
 
 /* ---------------------------------------------------------------
- * Projects page: type filter + search, then a folio grid of cards.
- * Card = 16:10 plate (screenshot, or a typeset plate when there is
- * none) over a quiet text block. The title link covers the card.
+ * Projects page: type chips + search on one rule, a result line that
+ * appears only while filtering, then a folio grid of cards.
+ * Card = 16:10 plate over a quiet text block; the title link covers
+ * the card. Hover lifts the inner layer 2px; the <li> (hover target)
+ * never moves, so the edge doesn't flicker.
  * ------------------------------------------------------------- */
 .project-filters {
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3) var(--space-5);
@@ -1582,35 +1583,41 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.375rem;
 }
 
 .project-cat {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  padding: 0.32rem 0.75rem;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2rem;
+  padding: 0 0.8rem;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.9rem;
-  line-height: 1.3;
+  font-size: 0.875rem;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease;
+    background-color var(--dur-fast) ease, opacity var(--dur-fast) ease;
 }
 
 .project-cat:hover {
   color: var(--fg);
-  border-color: color-mix(in srgb, var(--fg) 30%, transparent);
+  border-color: color-mix(in srgb, var(--fg) 32%, transparent);
 }
 
 .project-cat.is-active {
   color: var(--bg);
   background: var(--fg);
   border-color: var(--fg);
+}
+
+.project-cat.is-empty {
+  opacity: 0.5;
 }
 
 .project-cat:focus-visible {
@@ -1621,57 +1628,90 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
 .project-cat-count {
   font-family: var(--mono);
   font-size: 0.68rem;
-  letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
-  opacity: 0.75;
-}
-
-.project-search-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex: 1 1 16rem;
-  justify-content: flex-end;
+  opacity: 0.7;
 }
 
 .project-search {
-  flex: 1 1 12rem;
-  max-width: 18rem;
+  position: relative;
+  flex: 0 1 15rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.project-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.project-search input {
+  width: 100%;
+  height: 2rem;
   min-width: 0;
   font: inherit;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   color: var(--fg);
   background: color-mix(in srgb, var(--fg) 3%, transparent);
-  border: 1px solid var(--edge);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 0.4rem 0.9rem;
+  padding: 0 0.85rem 0 2.1rem;
   transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
-.project-search::placeholder {
+.project-search input::placeholder {
   color: var(--muted);
 }
 
-.project-search:hover,
-.project-search:focus {
-  border-color: color-mix(in srgb, var(--fg) 40%, var(--edge));
+.project-search input:hover,
+.project-search input:focus {
+  border-color: color-mix(in srgb, var(--fg) 36%, transparent);
   background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
 
-.project-search:focus-visible {
+.project-search input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.project-count {
-  flex-shrink: 0;
-  min-width: 5.5rem;
-  text-align: right;
+/* "4 of 14 · Client work · “python”  Clear" — only while filtering. */
+.project-status {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-2)) 0 0;
   font-family: var(--mono);
   font-size: 0.72rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.project-status[hidden] {
+  display: none;
+}
+
+.project-reset {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--link-line);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.project-reset:hover {
+  text-decoration-color: currentColor;
+}
+
+.project-reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .project-grid {
@@ -1680,26 +1720,44 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: var(--space-6) var(--space-5);
+  gap: var(--space-7) var(--space-6);
 }
 
 .project-card {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
   min-width: 0;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-/* Hover: the card lifts 2px. Nothing zooms or recolours. */
-.project-card:hover,
-.project-card:focus-within {
-  transform: translateY(-2px);
 }
 
 .project-card[hidden] {
   display: none;
+}
+
+.project-card-inner {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  transition: transform 260ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .project-card:hover .project-card-inner {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+.project-card:focus-within .project-card-inner {
+  transform: translate3d(0, -2px, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card:hover .project-card-inner,
+  .project-card:focus-within .project-card-inner {
+    transform: none;
+  }
 }
 
 .project-plate {
@@ -1717,14 +1775,13 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   height: 100%;
   object-fit: cover;
   object-position: top center;
-  filter: saturate(0.82);
 }
 
 html[data-theme='dark'] .project-plate img {
-  filter: saturate(0.82) brightness(0.9);
+  filter: brightness(0.92);
 }
 
-/* Typeset plate for projects with no screenshot: a large monogram on dot grid. */
+/* Fallback plate for a project with no image: a large monogram on dot grid. */
 .project-plate.is-type {
   background:
     radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--fg) 13%, transparent) 1px, transparent 0)
@@ -1736,7 +1793,7 @@ html[data-theme='dark'] .project-plate img {
   position: absolute;
   left: clamp(0.9rem, 5%, 1.5rem);
   bottom: -0.16em;
-  font-size: clamp(6rem, 11vw, 8.5rem);
+  font-size: clamp(5rem, 11vw, 8.5rem);
   font-weight: 600;
   letter-spacing: -0.06em;
   line-height: 1;
@@ -1744,32 +1801,18 @@ html[data-theme='dark'] .project-plate img {
   user-select: none;
 }
 
-.project-plate-num {
-  position: absolute;
-  top: 0.7rem;
-  right: 0.7rem;
-  padding: 0.14rem 0.45rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  font-family: var(--mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .project-card-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 0.3rem;
   min-width: 0;
 }
 
 .project-card-eyebrow {
-  margin: 0;
+  margin: 0 0 0.4rem;
   font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -1779,73 +1822,89 @@ html[data-theme='dark'] .project-plate img {
   font-size: 1.2rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
-/* The ::after of .row-link covers the whole card; round it to the plate. */
+/* The ::after of .row-link covers the card; round it to the plate. */
 .project-card .row-link::after {
   border-radius: 12px;
 }
 
-.project-card:has(.row-link:focus-visible) {
+.project-card:has(.row-link:focus-visible) .project-card-inner {
   outline: 2px solid var(--accent);
   outline-offset: 6px;
   border-radius: 14px;
 }
 
 .project-card-blurb {
-  margin: 0;
+  margin: 0.35rem 0 0;
   color: var(--fg);
   font-size: 1rem;
-  line-height: 1.5;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .project-card-role {
-  margin: 0;
+  margin: 0.35rem 0 0;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   line-height: 1.4;
+  text-wrap: pretty;
 }
 
+/* Footer sits at the bottom so footers line up across a row. */
 .project-card-foot {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.9rem;
-  margin: 0.35rem 0 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: auto 0 0;
+  padding-top: var(--space-3);
   font-family: var(--mono);
   font-size: 0.7rem;
   letter-spacing: 0.03em;
   color: var(--muted);
 }
 
-.project-card-host {
-  overflow-wrap: anywhere;
+.project-card-tags {
+  min-width: 0;
+}
+
+.project-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--fg);
+  white-space: nowrap;
 }
 
 .project-card-arrow {
-  display: inline-block;
-  margin-left: 0.3em;
-  vertical-align: 0.05em;
+  display: block;
 }
 
 .project-empty {
-  margin-top: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-6) 0;
+  color: var(--muted);
 }
 
-.project-reset {
-  padding: 0;
-  border: 0;
-  background: transparent;
+.project-empty[hidden] {
+  display: none;
+}
+
+.project-empty p {
+  margin: 0;
   color: var(--fg);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
+  font-size: 1.05rem;
 }
 
-.project-reset:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.project-empty .project-reset {
+  font-size: 0.9rem;
 }
 
 @media (max-width: 40rem) {
@@ -1853,6 +1912,7 @@ html[data-theme='dark'] .project-plate img {
     flex-direction: column;
     flex-wrap: nowrap; /* a wrapping column sizes its line to the widest child */
     align-items: stretch;
+    gap: var(--space-3);
   }
 
   .project-cat-bar {
@@ -1862,6 +1922,7 @@ html[data-theme='dark'] .project-plate img {
     padding-inline: var(--page-pad);
     padding-block: 2px;
     scrollbar-width: none;
+    scroll-padding-inline: var(--page-pad);
   }
 
   .project-cat-bar::-webkit-scrollbar {
@@ -1872,22 +1933,12 @@ html[data-theme='dark'] .project-plate img {
     flex-shrink: 0;
   }
 
-  .project-search-row {
-    flex-basis: auto;
-    justify-content: space-between;
-  }
-
   .project-search {
-    max-width: none;
+    flex-basis: auto;
   }
 
-  /* No screenshot: a short strip, so empty plates don't fill the phone. */
-  .project-plate.is-type {
-    aspect-ratio: 16 / 6;
-  }
-
-  .project-plate-mono {
-    font-size: 5rem;
+  .project-grid {
+    gap: var(--space-6);
   }
 }
 
