@@ -3079,6 +3079,14 @@ html[data-theme='dark'] .excal-stage svg {
   }
 }
 
+/* Below 720px even the tighter column is too tall with a sub-list open,
+   so the icon tools share a row to stay on screen (down to ~625px). */
+@media (min-width: 1024px) and (max-height: 44.99rem) {
+  .post-layout:has(.post-toc) .post-rail-ctas {
+    flex-direction: row;
+  }
+}
+
 /* ---------------------------------------------------------------
  * /mood: grid of every homepage still
  * ------------------------------------------------------------- */
