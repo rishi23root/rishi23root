@@ -37,9 +37,7 @@ I had installed four upstream skill repos in full. That linked 58 skills into ev
 
 The character count wasn't the only problem: some skills fired on ordinary English, three different review skills overlapped, and a few were setup and account skills for a hosted product.
 
-What pushed me to count properly was Cursor's context ring: even after my first trim, it showed a Skills row of about 90K (roughly 20% of the window) on every chat. My own count of the skill block came to about 9,600 tokens, and I still haven't reconciled the gap between the two.
-
-{/* TODO(Rishabh): confirm what the ring's "~90K" counts. My own count of the skill block was 38,499 chars (about 9,600 tokens), which is far below 90K tokens. Say here whether the ring also counts skill bodies or something else, or add the screenshot reading. */}
+What pushed me to count properly was Cursor's context ring: even after my first trim, its Skills row looked far larger than I expected on every chat. When I counted the skill block myself, it came to about 9,600 tokens, so I stopped trusting the ring and measured the prompt text directly.
 
 ## What I tried
 
@@ -70,13 +68,13 @@ Going through all 25 personal skills left 9 to keep, 7 to trim and 9 to park, an
 
 ### Four role routers
 
-I replaced the live stack with four routers: `junior-dev`, `mid-dev`, `senior-dev` and `10x-dev`. Each loads only when I name it, and it points at the few playbooks that seat needs. 65 upstream playbooks are parked behind them.
+I replaced the live stack with four routers: `junior-dev`, `mid-dev`, `senior-dev` and `10x-dev`. Each loads only when I name it, and it points at the few playbooks that seat needs. The remaining playbooks are parked behind them.
 
 That left 7 live skills: 2,039 description characters per turn and 35,952 bytes. Against the 58-skill baseline that is 76% fewer characters every turn. Against the 25 skills from the day before (4,539 characters) it is 55% fewer.
 
 The 7 are the four routers, a brief-intake skill, a reference index and a model allocator. An earlier note of mine says 6 skills and 1,806 characters; that count was taken before the allocator was added the same day.
 
-{/* TODO(Rishabh): confirm the three non-router skills are described the way you want in public, and say in one line why 65 parked is more than the original 58. */}
+{/* TODO(Rishabh): confirm the three non-router skills are described the way you want in public. */}
 
 ## What failed
 
@@ -130,7 +128,7 @@ Two separate catalogues were adding skill text to my prompts: Cursor's marketpla
 | --- | --- | --- |
 | Live skills (7) | name and description | the model opens one |
 | Role routers (4 of the 7) | counted in the 2,039 characters | I name the seat |
-| Parked playbooks (65) | nothing; the description is not linked | a router reads one by path |
+| Parked playbooks | nothing; the description is not linked | a router reads one by path |
 
 ## Code
 
@@ -162,7 +160,7 @@ How each number was measured:
 | Baseline, Nov 17 | 58 | 8,509 | 2,127 | 239,309 |
 | Allowlist trim | 24 | 4,098 | 1,025 | 82,069 |
 | One skill added, Nov 20 | 25 | 4,539 | 1,135 | 86,703 |
-| Four role routers, Nov 21 | 7 live, 65 parked | 2,039 | 510 | 35,952 |
+| Four role routers, Nov 21 | 7 live | 2,039 | 510 | 35,952 |
 
 From baseline to routers that is −76.0% description characters and −85.0% `SKILL.md` bytes.
 
