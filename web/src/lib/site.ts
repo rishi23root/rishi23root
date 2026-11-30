@@ -19,7 +19,77 @@ export type Project = {
   repo?: string
   role?: string
   featured?: boolean
+  /** Top-level filter groups; ids from `PROJECT_CATEGORIES`. */
+  categories?: string[]
+  /** Detailed tags, shown on the card and matched by search. */
   tags?: string[]
+  /** Site path to a WebP screenshot in `web/public/projects/` (60 KB max). */
+  image?: string
+  /** Required when `image` is set. */
+  imageAlt?: string
+}
+
+/** The fixed set of top-level filters on `/projects/`, in display order. */
+export const PROJECT_CATEGORIES = [
+  { id: 'products', label: 'Products' },
+  { id: 'client', label: 'Client work' },
+  { id: 'open-source', label: 'Open source' },
+  { id: 'tools', label: 'Tools & extensions' },
+] as const
+
+export type ProjectCategoryId = (typeof PROJECT_CATEGORIES)[number]['id']
+
+const categoryIds = new Set<string>(PROJECT_CATEGORIES.map(({ id }) => id))
+
+/**
+ * Throws on a project the `/projects/` page can't render honestly: an unknown
+ * category, no category, or an image without alt text or outside /projects/.
+ */
+export function assertValidProjects(projects: Project[]): void {
+  for (const project of projects) {
+    if (!project.categories?.length) {
+      throw new Error(`Project "${project.title}" needs at least one category`)
+    }
+    for (const id of project.categories) {
+      if (!categoryIds.has(id)) {
+        throw new Error(`Project "${project.title}" has unknown category "${id}"`)
+      }
+    }
+    if (project.image) {
+      if (!/^\/projects\/[a-z0-9-]+\.webp$/.test(project.image)) {
+        throw new Error(`Project "${project.title}" image must be /projects/<name>.webp`)
+      }
+      if (!project.imageAlt?.trim()) {
+        throw new Error(`Project "${project.title}" image needs imageAlt`)
+      }
+    }
+  }
+}
+
+/** Every category with its project count, in `PROJECT_CATEGORIES` order; empty ones dropped. */
+export function getProjectCategories(
+  projects: Project[],
+): { id: ProjectCategoryId; label: string; count: number }[] {
+  return PROJECT_CATEGORIES.map(({ id, label }) => ({
+    id,
+    label,
+    count: projects.filter((project) => project.categories?.includes(id)).length,
+  })).filter(({ count }) => count > 0)
+}
+
+/** Short host label for a project link: `github.com/owner/repo` or `example.com`. */
+export function projectHostLabel(url: string): string {
+  try {
+    const { hostname, pathname } = new URL(url)
+    const host = hostname.replace(/^www\./, '')
+    if (host === 'github.com') {
+      const path = pathname.replace(/\/+$/, '').split('/').filter(Boolean).slice(0, 2).join('/')
+      return path ? `github.com/${path}` : host
+    }
+    return host
+  } catch {
+    return url
+  }
 }
 
 /** Normalize a project's tags (trimmed, lowercase, deduplicated). */
