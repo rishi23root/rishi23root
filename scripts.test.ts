@@ -326,6 +326,7 @@ async function main() {
       'GoodPuff',
       'Bidding Karo',
       'Event Management',
+      'Trikala Architects',
     ],
   )
 
@@ -333,7 +334,7 @@ async function main() {
     getFeaturedProjects(sampleProjects).map((p) => p.title),
     ['Zero', 'Hundred', 'Thousand', 'Unordered'],
   )
-  assert.strictEqual(getFeaturedProjects().length, 13)
+  assert.strictEqual(getFeaturedProjects().length, 14)
 
   // Every site project has a known category; images are small, local WebP with alt text.
   assert.doesNotThrow(() => assertValidProjects(getOrderedProjects()))
@@ -360,8 +361,8 @@ async function main() {
   assert.deepStrictEqual(
     getProjectCategories(getOrderedProjects()).map(({ id, count }) => [id, count]),
     [
-      ['products', 4],
-      ['client', 1],
+      ['products', 2],
+      ['client', 5],
       ['open-source', 9],
       ['tools', 5],
     ],

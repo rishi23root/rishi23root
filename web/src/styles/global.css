@@ -1689,6 +1689,13 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+/* Hover: the card lifts 2px. Nothing zooms or recolours. */
+.project-card:hover,
+.project-card:focus-within {
+  transform: translateY(-2px);
 }
 
 .project-card[hidden] {
@@ -1702,7 +1709,6 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--frame-bg);
-  transition: border-color var(--dur) var(--ease-out);
 }
 
 .project-plate img {
@@ -1712,8 +1718,6 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   object-fit: cover;
   object-position: top center;
   filter: saturate(0.82);
-  transform-origin: 50% 0;
-  transition: transform var(--dur-slow) var(--ease-out), filter var(--dur) ease;
 }
 
 html[data-theme='dark'] .project-plate img {
@@ -1737,14 +1741,7 @@ html[data-theme='dark'] .project-plate img {
   letter-spacing: -0.06em;
   line-height: 1;
   color: color-mix(in srgb, var(--fg) 24%, transparent);
-  transition: transform var(--dur-slow) var(--ease-out), color var(--dur) ease;
   user-select: none;
-}
-
-.project-card:hover .project-plate-mono,
-.project-card:focus-within .project-plate-mono {
-  transform: translateY(-0.06em);
-  color: color-mix(in srgb, var(--fg) 40%, transparent);
 }
 
 .project-plate-num {
@@ -1759,17 +1756,6 @@ html[data-theme='dark'] .project-plate img {
   letter-spacing: 0.1em;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-
-.project-card:hover .project-plate,
-.project-card:focus-within .project-plate {
-  border-color: color-mix(in srgb, var(--fg) 34%, transparent);
-}
-
-.project-card:hover .project-plate img,
-.project-card:focus-within .project-plate img {
-  transform: scale(1.025);
-  filter: none;
 }
 
 .project-card-body {
@@ -1794,18 +1780,6 @@ html[data-theme='dark'] .project-plate img {
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.3;
-}
-
-.project-card-title .row-link {
-  background-image: linear-gradient(var(--link-line), var(--link-line));
-  background-size: 0 1px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size var(--dur) var(--ease-out);
-}
-
-.project-card:hover .project-card-title .row-link {
-  background-size: 100% 1px;
 }
 
 /* The ::after of .row-link covers the whole card; round it to the plate. */

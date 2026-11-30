@@ -73,6 +73,8 @@
     {
       "title": "Maryam",
       "repo": "saeeddhqan/Maryam",
+      "image": "/projects/maryam.webp",
+      "imageAlt": "GitHub preview card for saeeddhqan/Maryam: repository name, description and stats",
       "role": "Contributor: SepiaSearch and Creative Commons search modules, Instagram module rework, DuckDuckGo fix",
       "blurb": "Open-source OSINT framework",
       "url": "https://github.com/saeeddhqan/Maryam",
@@ -84,6 +86,8 @@
     {
       "title": "Pixel Streaming Infrastructure",
       "repo": "EpicGames/PixelStreamingInfrastructure",
+      "image": "/projects/pixel-streaming-infrastructure.webp",
+      "imageAlt": "GitHub preview card for EpicGames/PixelStreamingInfrastructure: repository name, description and stats",
       "role": "Contributor: one-line type fix in the frontend library",
       "blurb": "Unreal Pixel Streaming servers and frontend",
       "url": "https://github.com/EpicGames/PixelStreamingInfrastructure",
@@ -95,6 +99,8 @@
     {
       "title": "opencv_wrap",
       "repo": "rishi23root/opencv_wrap",
+      "image": "/projects/opencv-wrap.webp",
+      "imageAlt": "GitHub preview card for rishi23root/opencv_wrap: repository name, description and stats",
       "role": "Author",
       "blurb": "Thin OpenCV wrappers for everyday CV scripts",
       "url": "https://github.com/rishi23root/opencv_wrap",
@@ -106,6 +112,8 @@
     {
       "title": "pyblink",
       "repo": "rishi23root/pyblink",
+      "image": "/projects/pyblink.webp",
+      "imageAlt": "GitHub preview card for rishi23root/pyblink: repository name, description and stats",
       "role": "Author",
       "blurb": "Blink-counter automation to ease eye strain",
       "url": "https://github.com/rishi23root/pyblink",
@@ -117,6 +125,8 @@
     {
       "title": "resume-editor",
       "repo": "rishi23root/resume-editor",
+      "image": "/projects/resume-editor.webp",
+      "imageAlt": "GitHub preview card for rishi23root/resume-editor: repository name, description and stats",
       "role": "Author",
       "blurb": "Web app for crafting professional resumes fast",
       "url": "https://github.com/rishi23root/resume-editor",
@@ -128,6 +138,8 @@
     {
       "title": "selenium-automations",
       "repo": "rishi23root/selenium-automations",
+      "image": "/projects/selenium-automations.webp",
+      "imageAlt": "GitHub preview card for rishi23root/selenium-automations: repository name, description and stats",
       "role": "Author",
       "blurb": "Selenium scripts for repetitive browser workflows",
       "url": "https://github.com/rishi23root/selenium-automations",
@@ -152,6 +164,8 @@
     {
       "title": "resume-curator",
       "repo": "rishi23root/resume-curator",
+      "image": "/projects/resume-curator.webp",
+      "imageAlt": "GitHub preview card for rishi23root/resume-curator: repository name, description and stats",
       "role": "Author",
       "blurb": "Python tool for building LaTeX resume templates",
       "url": "https://github.com/rishi23root/resume-curator",
@@ -174,22 +188,24 @@
     },
     {
       "title": "Social Kings",
-      "role": "Author",
+      "role": "Client work: browser extension and landing site",
       "blurb": "Browser extension for social media engagement",
       "url": "https://socialkings-landing.vercel.app",
-      "categories": ["products", "tools"],
+      "image": "/projects/social-kings.webp",
+      "imageAlt": "Social Kings landing page: dark hero with the headline \u201cAmplify Engagement on Instagram, Facebook, LinkedIn & More\u201d",
+      "categories": ["client", "tools"],
       "tags": ["extension", "social"],
       "order": 10,
       "featured": true
     },
     {
       "title": "GoodPuff",
-      "role": "Own product, with Tushar (branding) and Sid (website preview)",
+      "role": "Client work, with Tushar (branding) and Sid (website preview)",
       "blurb": "Brand and storefront for a nicotine-free aroma inhaler",
       "url": "https://good-puff-xi.vercel.app",
       "image": "/projects/goodpuff.webp",
       "imageAlt": "GoodPuff storefront: the headline \u201cThe good kind of puff\u201d beside a sage-green inhaler on a mint leaf",
-      "categories": ["products"],
+      "categories": ["client"],
       "tags": ["brand", "storefront"],
       "order": 11,
       "featured": true
@@ -207,14 +223,26 @@
     {
       "title": "Event Management",
       "repo": "rishi23root/Event-Management",
-      "role": "Author",
+      "role": "Client work",
       "blurb": "Event sign-ups connecting NGOs and volunteers",
       "url": "https://github.com/rishi23root/Event-Management",
       "image": "/projects/event-management.webp",
       "imageAlt": "Event Management home page: \u201cUnite for Nature\u201d headline beside hands holding seedlings in soil",
-      "categories": ["open-source"],
+      "categories": ["client", "open-source"],
       "tags": ["web-app", "next.js"],
       "order": 13,
+      "featured": true
+    },
+    {
+      "title": "Trikala Architects",
+      "role": "Client work: studio website",
+      "blurb": "Website for an architecture and design studio",
+      "url": "https://www.trikalarchitects.com",
+      "image": "/projects/trikala-architects.webp",
+      "imageAlt": "Trikala Architects home page: the studio name over a rendering of a modern apartment building",
+      "categories": ["client"],
+      "tags": ["website", "architecture"],
+      "order": 14,
       "featured": true
     }
   ],
