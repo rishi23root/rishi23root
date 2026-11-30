@@ -7,7 +7,7 @@ $ echo $STACK
 TypeScript · Python · Node.js · React · React Native
 
 $ stats
-2.1k commits · 195 PRs · 151 issues
+2.1k commits · 197 PRs · 153 issues
 ```
 
 <p align="center">
@@ -22,6 +22,9 @@ $ stats
 - **[rishi23root/pyblink](https://github.com/rishi23root/pyblink)** — _Author_ · Blink-counter automation to ease eye strain ★4
 - **[rishi23root/resume-editor](https://github.com/rishi23root/resume-editor)** — _Author_ · Web app for crafting professional resumes fast ★3
 - **[rishi23root/selenium-automations](https://github.com/rishi23root/selenium-automations)** — _Author_ · Selenium scripts for repetitive browser workflows ★2
+- **[rishi23root/comic-to-video](https://github.com/rishi23root/comic-to-video)** — _Author_ · Turns a manga volume into a narrated recap video
+- **[rishi23root/resume-curator](https://github.com/rishi23root/resume-curator)** — _Author_ · Python tool for building LaTeX resume templates ★1
+- **[rishi23root/Event-Management](https://github.com/rishi23root/Event-Management)** — Event sign-ups connecting NGOs and volunteers
 
 ### Writing
 
