@@ -3015,6 +3015,19 @@ html[data-theme='dark'] .excal-stage svg {
     padding-top: 0.35rem;
   }
 
+  /* A long TOC section on a short window can push the tools below the
+     fold, so the rail scrolls. The 4px gutter (cancelled by the margin)
+     keeps focus rings from being clipped by the scroll box. */
+  .post-layout:has(.post-toc) .post-rail-sticky {
+    max-height: calc(100dvh - var(--space-7));
+    overflow-y: auto;
+    margin-inline: -4px;
+    padding-inline: 4px;
+    padding-bottom: 4px;
+    scroll-padding-block: 4px;
+    scrollbar-width: thin;
+  }
+
   /* TOC present: stack tools under the rail */
   .post-layout:has(.post-toc) .post-rail-tools {
     flex-direction: column;
@@ -3063,6 +3076,14 @@ html[data-theme='dark'] .excal-stage svg {
 
   .post-toc + .post-rail-tools::before {
     top: calc(var(--space-5) / -2);
+  }
+}
+
+/* Below 720px even the tighter column is too tall with a sub-list open,
+   so the icon tools share a row to stay on screen (down to ~625px). */
+@media (min-width: 1024px) and (max-height: 44.99rem) {
+  .post-layout:has(.post-toc) .post-rail-ctas {
+    flex-direction: row;
   }
 }
 
