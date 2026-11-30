@@ -1562,33 +1562,90 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   color: var(--warn);
 }
 
-/* Projects page: quiet search + tag filter bar */
+/* ---------------------------------------------------------------
+ * Projects page: type filter + search, then a folio grid of cards.
+ * Card = 16:10 plate (screenshot, or a typeset plate when there is
+ * none) over a quiet text block. The title link covers the card.
+ * ------------------------------------------------------------- */
 .project-filters {
+  min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-5);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.project-cat-bar {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.project-cat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+
+.project-cat:hover {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--fg) 30%, transparent);
+}
+
+.project-cat.is-active {
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+
+.project-cat:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.project-cat-count {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
 }
 
 .project-search-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
+  gap: var(--space-3);
+  flex: 1 1 16rem;
+  justify-content: flex-end;
 }
 
 .project-search {
-  flex: 1 1 15rem;
-  max-width: 24rem;
+  flex: 1 1 12rem;
+  max-width: 18rem;
+  min-width: 0;
   font: inherit;
   font-size: 0.92rem;
   color: var(--fg);
   background: color-mix(in srgb, var(--fg) 3%, transparent);
   border: 1px solid var(--edge);
-  border-radius: 6px;
-  padding: 0.45rem 0.7rem;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
 .project-search::placeholder {
@@ -1607,58 +1664,198 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
 }
 
 .project-count {
+  flex-shrink: 0;
+  min-width: 5.5rem;
+  text-align: right;
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   letter-spacing: 0.04em;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.project-tag-bar {
+.project-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-6) var(--space-5);
+}
+
+.project-card {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.project-tag-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.24rem 0.62rem;
-  border-radius: 999px;
+.project-card[hidden] {
+  display: none;
+}
+
+.project-plate {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 12px;
   border: 1px solid var(--border);
-  background: transparent;
-  color: var(--muted);
+  background: var(--frame-bg);
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+.project-plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  filter: saturate(0.82);
+  transform-origin: 50% 0;
+  transition: transform var(--dur-slow) var(--ease-out), filter var(--dur) ease;
+}
+
+html[data-theme='dark'] .project-plate img {
+  filter: saturate(0.82) brightness(0.9);
+}
+
+/* Typeset plate for projects with no screenshot: a large monogram on dot grid. */
+.project-plate.is-type {
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--fg) 13%, transparent) 1px, transparent 0)
+      0 0 / 14px 14px,
+    var(--frame-bg);
+}
+
+.project-plate-mono {
+  position: absolute;
+  left: clamp(0.9rem, 5%, 1.5rem);
+  bottom: -0.16em;
+  font-size: clamp(6rem, 11vw, 8.5rem);
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  color: color-mix(in srgb, var(--fg) 24%, transparent);
+  transition: transform var(--dur-slow) var(--ease-out), color var(--dur) ease;
+  user-select: none;
+}
+
+.project-card:hover .project-plate-mono,
+.project-card:focus-within .project-plate-mono {
+  transform: translateY(-0.06em);
+  color: color-mix(in srgb, var(--fg) 40%, transparent);
+}
+
+.project-plate-num {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
   font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.03em;
-  line-height: 1.3;
-  cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
-}
-
-.project-tag-pill:hover {
-  color: var(--fg);
-  border-color: color-mix(in srgb, var(--fg) 26%, transparent);
-}
-
-.project-tag-pill.is-active {
-  color: var(--fg);
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
-  border-color: color-mix(in srgb, var(--fg) 30%, transparent);
-}
-
-.project-tag-pill:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.project-tag-count {
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
+.project-card:hover .project-plate,
+.project-card:focus-within .project-plate {
+  border-color: color-mix(in srgb, var(--fg) 34%, transparent);
+}
+
+.project-card:hover .project-plate img,
+.project-card:focus-within .project-plate img {
+  transform: scale(1.025);
+  filter: none;
+}
+
+.project-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.project-card-eyebrow {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.project-card-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.project-card-title .row-link {
+  background-image: linear-gradient(var(--link-line), var(--link-line));
+  background-size: 0 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size var(--dur) var(--ease-out);
+}
+
+.project-card:hover .project-card-title .row-link {
+  background-size: 100% 1px;
+}
+
+/* The ::after of .row-link covers the whole card; round it to the plate. */
+.project-card .row-link::after {
+  border-radius: 12px;
+}
+
+.project-card:has(.row-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: 14px;
+}
+
+.project-card-blurb {
+  margin: 0;
+  color: var(--fg);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.project-card-role {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.project-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  margin: 0.35rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.project-card-host {
+  overflow-wrap: anywhere;
+}
+
+.project-card-arrow {
+  display: inline-block;
+  margin-left: 0.3em;
+  vertical-align: 0.05em;
+}
+
 .project-empty {
-  margin-top: var(--space-4);
+  margin-top: var(--space-2);
 }
 
 .project-reset {
@@ -1675,6 +1872,49 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
 .project-reset:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  .project-filters {
+    flex-direction: column;
+    flex-wrap: nowrap; /* a wrapping column sizes its line to the widest child */
+    align-items: stretch;
+  }
+
+  .project-cat-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--page-pad));
+    padding-inline: var(--page-pad);
+    padding-block: 2px;
+    scrollbar-width: none;
+  }
+
+  .project-cat-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .project-cat {
+    flex-shrink: 0;
+  }
+
+  .project-search-row {
+    flex-basis: auto;
+    justify-content: space-between;
+  }
+
+  .project-search {
+    max-width: none;
+  }
+
+  /* No screenshot: a short strip, so empty plates don't fill the phone. */
+  .project-plate.is-type {
+    aspect-ratio: 16 / 6;
+  }
+
+  .project-plate-mono {
+    font-size: 5rem;
+  }
 }
 
 /* ---------------------------------------------------------------

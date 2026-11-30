@@ -2,25 +2,56 @@
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import PageIntro from '../../components/PageIntro.astro'
 import {
+  PROJECT_CATEGORIES,
+  assertValidProjects,
   externalLinkAttrs,
   getOrderedProjects,
-  getProjectTags,
+  getProjectCategories,
+  isExternalHref,
   normalizeProjectTags,
+  projectHostLabel,
 } from '../../lib/site'
 
-const PROJECT_FILTER_MIN = 10
+const ordered = getOrderedProjects()
+assertValidProjects(ordered)
 
-const rawProjects = getOrderedProjects().map((project) => ({
-  ...project,
-  normalizedTags: normalizeProjectTags(project.tags),
-}))
-const tags = getProjectTags(rawProjects)
-const shownTags = new Set(tags.map(({ tag }) => tag))
-const projects = rawProjects.map((project) => ({
-  ...project,
-  displayTags: project.normalizedTags.filter((tag) => shownTags.has(tag)),
-}))
-const showFilters = projects.length >= PROJECT_FILTER_MIN
+const categoryLabel = new Map<string, string>(PROJECT_CATEGORIES.map(({ id, label }) => [id, label]))
+const categories = getProjectCategories(ordered)
+
+/** Decorative plate letters: first character of the first two words, case kept. */
+const monogram = (title: string) =>
+  title
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => [...word][0])
+    .join('')
+
+const projects = ordered.map((project, index) => {
+  const tags = normalizeProjectTags(project.tags)
+  const cats = project.categories ?? []
+  const host = projectHostLabel(project.url)
+  return {
+    ...project,
+    tags,
+    cats,
+    host,
+    number: String(index + 1).padStart(2, '0'),
+    monogram: monogram(project.title),
+    external: isExternalHref(project.url),
+    search: [
+      project.title,
+      project.blurb ?? '',
+      project.role ?? '',
+      host,
+      ...tags,
+      ...cats.map((id) => categoryLabel.get(id) ?? id),
+    ]
+      .join(' ')
+      .toLowerCase(),
+  }
+})
+
 const itemListJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'ItemList',
@@ -35,103 +66,114 @@ const itemListJsonLd = {
 
 <BaseLayout
   title="Projects"
-  description="Selected work — open source, automation, and product surfaces."
+  description="Selected work: products, client builds, open source, and small tools."
   path="/projects/"
   jsonLd={itemListJsonLd}
 >
-  {showFilters ? <noscript><style>[data-project-filters]{display:none}</style></noscript> : null}
-  <div class="page blog-page page-listing">
+  <noscript><style>[data-project-filters]{display:none}</style></noscript>
+  <div class="page blog-page page-listing projects-page">
     <PageIntro eyebrow="Projects" title="Selected work">
-      Open source, automation, and product surfaces I've shipped.
+      Products I run, apps I build for clients, and open source I've written or fixed.
     </PageIntro>
 
     {
       projects.length ? (
         <>
-          {showFilters ? (
-            <div class="project-filters reveal" style="--i: 1" data-project-filters>
-              <div class="project-search-row">
-                <input
-                  type="search"
-                  class="project-search"
-                  placeholder="Search projects…"
-                  aria-label="Search projects"
-                  autocomplete="off"
-                  spellcheck="false"
-                  data-project-search
-                />
-                <span class="project-count" aria-live="polite" data-project-count>
-                  {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-                </span>
-              </div>
-
-              {tags.length ? (
-                <div class="project-tag-bar" role="group" aria-label="Filter projects by tag">
-                  <button
-                    type="button"
-                    class="project-tag-pill is-active"
-                    data-project-tag=""
-                    aria-pressed="true"
-                  >
-                    all<span class="project-tag-count">{projects.length}</span>
-                  </button>
-                  {tags.map(({ tag, count }) => (
-                    <button
-                      type="button"
-                      class="project-tag-pill"
-                      data-project-tag={tag}
-                      aria-pressed="false"
-                    >
-                      {tag}<span class="project-tag-count">{count}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
+          <div class="project-filters reveal" style="--i: 1" data-project-filters>
+            <div class="project-cat-bar" role="group" aria-label="Filter projects by type">
+              <button
+                type="button"
+                class="project-cat is-active"
+                data-project-cat=""
+                aria-pressed="true"
+              >
+                All<span class="project-cat-count">{projects.length}</span>
+              </button>
+              {categories.map(({ id, label, count }) => (
+                <button
+                  type="button"
+                  class="project-cat"
+                  data-project-cat={id}
+                  aria-pressed="false"
+                >
+                  {label}<span class="project-cat-count">{count}</span>
+                </button>
+              ))}
             </div>
-          ) : null}
+            <div class="project-search-row">
+              <input
+                type="search"
+                class="project-search"
+                placeholder="Search projects…"
+                aria-label="Search projects"
+                autocomplete="off"
+                spellcheck="false"
+                data-project-search
+              />
+              <span class="project-count" aria-live="polite" data-project-count>
+                {projects.length} projects
+              </span>
+            </div>
+          </div>
 
-          <ul
-            class="post-list reveal"
-            style={`--i: ${showFilters ? 2 : 1}`}
-            data-project-list={showFilters ? '' : undefined}
-          >
+          <ul class="project-grid reveal" style="--i: 2" data-project-list>
             {projects.map((project) => (
               <li
-                class="post-list-item hover-row"
-                data-project-item={showFilters ? '' : undefined}
-                data-tags={showFilters ? JSON.stringify(project.displayTags) : undefined}
-                data-search={
-                  showFilters
-                    ? [project.title, project.blurb ?? '', ...project.normalizedTags]
-                        .join(' ')
-                        .toLowerCase()
-                    : undefined
-                }
+                class="project-card"
+                data-project-item
+                data-cats={project.cats.join(' ')}
+                data-search={project.search}
               >
-                <div class="post-list-top">
-                  <h2 class="post-list-heading">
+                <div class:list={['project-plate', !project.image && 'is-type']}>
+                  {project.image ? (
+                    <img
+                      src={project.image}
+                      alt={project.imageAlt}
+                      width="960"
+                      height="600"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <span class="project-plate-mono" aria-hidden="true">{project.monogram}</span>
+                  )}
+                  <span class="project-plate-num" aria-hidden="true">{project.number}</span>
+                </div>
+                <div class="project-card-body">
+                  <p class="project-card-eyebrow">
+                    {project.cats.map((id) => categoryLabel.get(id) ?? id).join(' · ')}
+                  </p>
+                  <h2 class="project-card-title">
                     <a class="row-link" href={project.url} {...externalLinkAttrs(project.url)}>
                       {project.title}
                     </a>
                   </h2>
+                  {project.blurb ? <p class="project-card-blurb">{project.blurb}</p> : null}
+                  {project.role ? <p class="project-card-role">{project.role}</p> : null}
+                  <p class="project-card-foot">
+                    <span class="project-card-host">
+                      {project.host}
+                      {project.external ? (
+                        <svg class="project-card-arrow" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true">
+                          <path d="M3.5 2.5h6v6M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" />
+                        </svg>
+                      ) : null}
+                    </span>
+                    {project.tags.length ? (
+                      <span class="project-card-tags">{project.tags.join(' · ')}</span>
+                    ) : null}
+                  </p>
                 </div>
-                {project.role ? <p class="post-list-meta">{project.role}</p> : null}
-                {project.blurb ? <p class="post-list-summary">{project.blurb}</p> : null}
-                {project.displayTags.length ? (
-                  <p class="post-list-tags">{project.displayTags.join(' · ')}</p>
-                ) : null}
               </li>
             ))}
           </ul>
 
-          {showFilters ? (
-            <p class="empty project-empty" hidden data-project-empty>
-              No matching projects.{' '}
-              <button type="button" class="project-reset" data-project-reset>
-                Reset filters
-              </button>
-            </p>
-          ) : null}
+          <p class="empty project-empty" hidden data-project-empty>
+            No matching projects.{' '}
+            <button type="button" class="project-reset" data-project-reset>
+              Reset filters
+            </button>
+          </p>
         </>
       ) : (
         <p class="empty">No projects yet.</p>
@@ -139,106 +181,104 @@ const itemListJsonLd = {
     }
   </div>
 
-  {
-    showFilters ? (
-      <script is:inline>
-        ;(() => {
-          const filtersRoot = document.querySelector('[data-project-filters]')
-          const list = document.querySelector('[data-project-list]')
-          if (!filtersRoot || !list) return
+  <script is:inline>
+    ;(() => {
+      const filtersRoot = document.querySelector('[data-project-filters]')
+      const list = document.querySelector('[data-project-list]')
+      if (!filtersRoot || !list) return
 
-          const searchInput = filtersRoot.querySelector('[data-project-search]')
-          const countEl = filtersRoot.querySelector('[data-project-count]')
-          const tagButtons = Array.from(filtersRoot.querySelectorAll('[data-project-tag]'))
-          const items = Array.from(list.querySelectorAll('[data-project-item]'))
-          const emptyEl = document.querySelector('[data-project-empty]')
-          const resetBtn = document.querySelector('[data-project-reset]')
+      const searchInput = filtersRoot.querySelector('[data-project-search]')
+      const countEl = filtersRoot.querySelector('[data-project-count]')
+      const catButtons = Array.from(filtersRoot.querySelectorAll('[data-project-cat]'))
+      const items = Array.from(list.querySelectorAll('[data-project-item]'))
+      const emptyEl = document.querySelector('[data-project-empty]')
+      const resetBtn = document.querySelector('[data-project-reset]')
 
-          const validTags = new Set(tagButtons.map((btn) => btn.dataset.projectTag ?? ''))
-          const params = new URLSearchParams(window.location.search)
-          const initialTag = (params.get('tag') ?? '').trim().toLowerCase()
-          let activeTag = validTags.has(initialTag) ? initialTag : ''
-          let query = (params.get('q') ?? '').trim()
+      const validCats = new Set(catButtons.map((btn) => btn.dataset.projectCat ?? ''))
+      const params = new URLSearchParams(window.location.search)
+      const initialCat = (params.get('type') ?? '').trim().toLowerCase()
+      let activeCat = validCats.has(initialCat) ? initialCat : ''
+      let query = (params.get('q') ?? '').trim()
 
-          if (searchInput && query) {
-            searchInput.value = query
-          }
+      if (searchInput && query) searchInput.value = query
 
-          const syncUrl = () => {
-            const next = new URLSearchParams()
-            if (activeTag) next.set('tag', activeTag)
-            if (query) next.set('q', query)
-            const qs = next.toString()
-            const target = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
-            window.history.replaceState(null, '', target)
-          }
+      const syncUrl = () => {
+        const next = new URLSearchParams()
+        if (activeCat) next.set('type', activeCat)
+        if (query) next.set('q', query)
+        const qs = next.toString()
+        const target = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
+        window.history.replaceState(null, '', target)
+      }
 
-          const apply = (updateUrl) => {
-            const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
-            let shown = 0
+      const apply = (updateUrl) => {
+        const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
+        let shown = 0
 
-            for (const item of items) {
-              const itemTags = JSON.parse(item.dataset.tags || '[]')
-              const itemSearch = item.dataset.search ?? ''
-              const tagMatch = !activeTag || itemTags.includes(activeTag)
-              const queryMatch = !tokens.length || tokens.every((token) => itemSearch.includes(token))
-              const match = tagMatch && queryMatch
-              item.hidden = !match
-              if (match) shown++
-            }
+        for (const item of items) {
+          const cats = (item.dataset.cats ?? '').split(' ')
+          const haystack = item.dataset.search ?? ''
+          const match =
+            (!activeCat || cats.includes(activeCat)) &&
+            tokens.every((token) => haystack.includes(token))
+          item.hidden = !match
+          if (match) shown++
+        }
 
-            for (const btn of tagButtons) {
-              const isCurrent = (btn.dataset.projectTag ?? '') === activeTag
-              btn.classList.toggle('is-active', isCurrent)
-              btn.setAttribute('aria-pressed', String(isCurrent))
-            }
+        for (const btn of catButtons) {
+          const isCurrent = (btn.dataset.projectCat ?? '') === activeCat
+          btn.classList.toggle('is-active', isCurrent)
+          btn.setAttribute('aria-pressed', String(isCurrent))
+        }
 
-            if (countEl) {
-              const total = items.length
-              countEl.textContent =
-                activeTag || tokens.length
-                  ? `${shown} of ${total}`
-                  : `${total} ${total === 1 ? 'project' : 'projects'}`
-            }
+        if (countEl) {
+          const total = items.length
+          countEl.textContent =
+            activeCat || tokens.length ? `${shown} of ${total}` : `${total} projects`
+        }
+        if (emptyEl) emptyEl.hidden = shown > 0
+        if (updateUrl) syncUrl()
+      }
 
-            if (emptyEl) {
-              emptyEl.hidden = shown > 0
-            }
+      for (const btn of catButtons) {
+        btn.addEventListener('click', () => {
+          activeCat = btn.dataset.projectCat ?? ''
+          apply(true)
+        })
+      }
 
-            if (updateUrl) syncUrl()
-          }
+      // Arrow keys move between the type buttons, like a toolbar.
+      filtersRoot.querySelector('.project-cat-bar')?.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+        const at = catButtons.indexOf(document.activeElement)
+        if (at < 0) return
+        event.preventDefault()
+        const step = event.key === 'ArrowRight' ? 1 : -1
+        catButtons[(at + step + catButtons.length) % catButtons.length].focus()
+      })
 
-          for (const btn of tagButtons) {
-            btn.addEventListener('click', () => {
-              activeTag = btn.dataset.projectTag ?? ''
-              apply(true)
-            })
-          }
+      searchInput?.addEventListener('input', () => {
+        query = searchInput.value.trim()
+        apply(true)
+      })
 
-          searchInput?.addEventListener('input', () => {
-            query = searchInput.value.trim()
-            apply(true)
-          })
+      searchInput?.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && searchInput.value) {
+          searchInput.value = ''
+          query = ''
+          apply(true)
+        }
+      })
 
-          searchInput?.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && searchInput.value) {
-              searchInput.value = ''
-              query = ''
-              apply(true)
-            }
-          })
+      resetBtn?.addEventListener('click', () => {
+        activeCat = ''
+        query = ''
+        if (searchInput) searchInput.value = ''
+        apply(true)
+        searchInput?.focus()
+      })
 
-          resetBtn?.addEventListener('click', () => {
-            activeTag = ''
-            query = ''
-            if (searchInput) searchInput.value = ''
-            apply(true)
-            searchInput?.focus()
-          })
-
-          apply(false)
-        })()
-      </script>
-    ) : null
-  }
+      apply(false)
+    })()
+  </script>
 </BaseLayout>

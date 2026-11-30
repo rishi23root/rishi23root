@@ -1,5 +1,6 @@
 import assert from 'assert'
 import { execFileSync } from 'child_process'
+import { statSync } from 'fs'
 import { join } from 'path'
 import { opensource } from './config'
 import {
@@ -19,7 +20,9 @@ import {
 import { renderToolbox } from './toolbox'
 import {
   absoluteUrl,
+  assertValidProjects,
   getFeaturedProjects,
+  getProjectCategories,
   getOrderedProjects,
   getProjectTags,
   normalizeProjectTags,
@@ -38,6 +41,9 @@ async function main() {
     'rishi23root/pyblink',
     'rishi23root/resume-editor',
     'rishi23root/selenium-automations',
+    'rishi23root/comic-to-video',
+    'rishi23root/resume-curator',
+    'rishi23root/Event-Management',
   ])
   assert.strictEqual(
     opensource.blurbs['EpicGames/PixelStreamingInfrastructure'],
@@ -313,6 +319,13 @@ async function main() {
       'pyblink',
       'resume-editor',
       'selenium-automations',
+      'Manga Recap',
+      'resume-curator',
+      'FlowForge',
+      'Social Kings',
+      'GoodPuff',
+      'Bidding Karo',
+      'Event Management',
     ],
   )
 
@@ -320,7 +333,39 @@ async function main() {
     getFeaturedProjects(sampleProjects).map((p) => p.title),
     ['Zero', 'Hundred', 'Thousand', 'Unordered'],
   )
-  assert.strictEqual(getFeaturedProjects().length, 6)
+  assert.strictEqual(getFeaturedProjects().length, 13)
+
+  // Every site project has a known category; images are small, local WebP with alt text.
+  assert.doesNotThrow(() => assertValidProjects(getOrderedProjects()))
+  assert.throws(
+    () => assertValidProjects([{ title: 'X', url: 'https://x.test', categories: ['nope'] }]),
+    /unknown category/,
+  )
+  assert.throws(
+    () => assertValidProjects([{ title: 'X', url: 'https://x.test', categories: [] }]),
+    /at least one category/,
+  )
+  assert.throws(
+    () =>
+      assertValidProjects([
+        { title: 'X', url: 'https://x.test', categories: ['tools'], image: '/projects/x.webp' },
+      ]),
+    /needs imageAlt/,
+  )
+  for (const project of getOrderedProjects()) {
+    if (!project.image) continue
+    const bytes = statSync(join(__dirname, 'web', 'public', project.image)).size
+    assert.ok(bytes <= 60 * 1024, `${project.image} is ${bytes} bytes (max 61440)`)
+  }
+  assert.deepStrictEqual(
+    getProjectCategories(getOrderedProjects()).map(({ id, count }) => [id, count]),
+    [
+      ['products', 4],
+      ['client', 1],
+      ['open-source', 9],
+      ['tools', 5],
+    ],
+  )
 
   assert.deepStrictEqual(getProjectTags(sampleProjects), [
     { tag: 'python', count: 2 },
