@@ -234,14 +234,25 @@ const itemListJsonLd = {
       const runningAnims = new Map()
       const FILTER_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
-      const runAnim = (item, keyframes, duration) => {
-        const anim = item.animate(keyframes, { duration, easing: FILTER_EASE })
+      const clearExitStyles = (item) => {
+        item.classList.remove('is-exiting')
+        item.style.left = ''
+        item.style.top = ''
+        item.style.width = ''
+        item.style.height = ''
+      }
+
+      const runAnim = (item, keyframes, options, onDone) => {
+        const anim = item.animate(keyframes, options)
         runningAnims.set(item, anim)
-        const clear = () => {
+        const finish = () => {
           if (runningAnims.get(item) === anim) runningAnims.delete(item)
+          if (onDone) onDone()
         }
-        anim.addEventListener('finish', clear, { once: true })
-        anim.addEventListener('cancel', clear, { once: true })
+        anim.addEventListener('finish', finish, { once: true })
+        anim.addEventListener('cancel', () => {
+          if (runningAnims.get(item) === anim) runningAnims.delete(item)
+        }, { once: true })
       }
 
       const apply = (updateUrl, shouldAnimate = false) => {
@@ -255,61 +266,49 @@ const itemListJsonLd = {
           shouldAnimate && !reducedMotion.matches && typeof Element.prototype.animate === 'function'
 
         const firstRects = new Map()
+        const gridRect = canAnimate ? list.getBoundingClientRect() : null
         if (canAnimate) {
           for (const item of items) {
-            if (!item.hidden) firstRects.set(item, item.getBoundingClientRect())
-          }
-          for (const anim of runningAnims.values()) anim.cancel()
-          runningAnims.clear()
-        }
-
-        let shown = 0
-        for (const item of items) {
-          const match = matchesQuery(item) && (!activeCat || catsOf(item).includes(activeCat))
-          item.hidden = !match
-          if (match) shown++
-        }
-
-        if (canAnimate) {
-          for (const item of items) {
-            if (item.hidden) continue
-            const first = firstRects.get(item)
-            if (first) {
-              const last = item.getBoundingClientRect()
-              const dx = first.left - last.left
-              const dy = first.top - last.top
-              if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-                runAnim(
-                  item,
-                  [{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
-                  240,
-                )
-              }
-            } else {
-              runAnim(
-                item,
-                [
-                  { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
-                  { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-                ],
-                200,
-              )
+            if (!item.hidden && !item.classList.contains('is-exiting')) {
+              firstRects.set(item, item.getBoundingClientRect())
             }
           }
         }
 
-        // Chip counts follow the search, so each chip says what it would show.
-        for (const btn of catButtons) {
-          const id = btn.dataset.projectCat ?? ''
-          const isCurrent = id === activeCat
-          btn.classList.toggle('is-active', isCurrent)
-          btn.setAttribute('aria-pressed', String(isCurrent))
-          const count = items.filter((item) => matchesQuery(item) && (!id || catsOf(item).includes(id))).length
-          const countEl = btn.querySelector('.project-cat-count')
-          if (countEl) countEl.textContent = String(count)
-          btn.classList.toggle('is-empty', count === 0 && !isCurrent)
+        // Cancel any in-flight animations and finalize previously exiting cards.
+        for (const anim of runningAnims.values()) anim.cancel()
+        runningAnims.clear()
+        for (const item of items) {
+          if (item.classList.contains('is-exiting')) {
+            clearExitStyles(item)
+            item.hidden = true
+          }
         }
 
+        let shown = 0
+        const exiting = []
+        const staying = []
+        const entering = []
+
+        for (const item of items) {
+          const match = matchesQuery(item) && (!activeCat || catsOf(item).includes(activeCat))
+          const wasVisible = firstRects.has(item)
+          if (match) {
+            shown++
+            item.hidden = false
+            if (canAnimate) {
+              if (wasVisible) staying.push(item)
+              else entering.push(item)
+            }
+          } else if (canAnimate && wasVisible) {
+            exiting.push(item)
+          } else {
+            item.hidden = true
+          }
+        }
+
+        // Update status/empty visibility before measuring final card positions so
+        // FLIP smoothly absorbs the status line appearing or disappearing.
         const filtered = Boolean(activeCat || tokens.length)
         if (statusEl && statusText) {
           statusEl.hidden = !filtered || shown === 0
@@ -326,6 +325,73 @@ const itemListJsonLd = {
               ? `No projects match \u201c${query}\u201d${where}.`
               : `No projects${where}.`
           }
+        }
+
+        if (canAnimate && gridRect) {
+          // Pull exiting cards out of grid flow at their exact previous box so
+          // remaining cards reflow immediately while exiting cards fade out.
+          for (const item of exiting) {
+            const rect = firstRects.get(item)
+            item.classList.add('is-exiting')
+            item.style.left = `${rect.left - gridRect.left}px`
+            item.style.top = `${rect.top - gridRect.top}px`
+            item.style.width = `${rect.width}px`
+            item.style.height = `${rect.height}px`
+            runAnim(
+              item,
+              [
+                { opacity: 1, transform: 'scale(1)' },
+                { opacity: 0, transform: 'scale(0.96)' },
+              ],
+              { duration: 180, easing: 'ease-out', fill: 'forwards' },
+              () => {
+                clearExitStyles(item)
+                item.hidden = true
+              },
+            )
+          }
+
+          for (const item of staying) {
+            const first = firstRects.get(item)
+            const last = item.getBoundingClientRect()
+            const dx = first.left - last.left
+            const dy = first.top - last.top
+            if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+              runAnim(
+                item,
+                [{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+                { duration: 340, easing: FILTER_EASE },
+              )
+            }
+          }
+
+          entering.forEach((item, index) => {
+            runAnim(
+              item,
+              [
+                { opacity: 0, transform: 'translate3d(0, 12px, 0) scale(0.97)' },
+                { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+              ],
+              {
+                duration: 320,
+                delay: Math.min(index * 28, 140),
+                easing: FILTER_EASE,
+                fill: 'backwards',
+              },
+            )
+          })
+        }
+
+        // Chip counts follow the search, so each chip says what it would show.
+        for (const btn of catButtons) {
+          const id = btn.dataset.projectCat ?? ''
+          const isCurrent = id === activeCat
+          btn.classList.toggle('is-active', isCurrent)
+          btn.setAttribute('aria-pressed', String(isCurrent))
+          const count = items.filter((item) => matchesQuery(item) && (!id || catsOf(item).includes(id))).length
+          const countEl = btn.querySelector('.project-cat-count')
+          if (countEl) countEl.textContent = String(count)
+          btn.classList.toggle('is-empty', count === 0 && !isCurrent)
         }
         if (updateUrl) syncUrl()
       }

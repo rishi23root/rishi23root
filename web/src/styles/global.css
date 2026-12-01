@@ -1584,6 +1584,8 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .project-cat {
@@ -1600,6 +1602,8 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   font-size: 0.875rem;
   line-height: 1;
   white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
   cursor: pointer;
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
     background-color var(--dur-fast) ease, opacity var(--dur-fast) ease;
@@ -1715,6 +1719,7 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
 }
 
 .project-grid {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1725,8 +1730,16 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
 
 .project-card {
   position: relative;
+  z-index: 1;
   display: flex;
   min-width: 0;
+}
+
+.project-card.is-exiting {
+  position: absolute;
+  z-index: 0;
+  margin: 0;
+  pointer-events: none;
 }
 
 .project-card[hidden] {
