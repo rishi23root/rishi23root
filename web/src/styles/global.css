@@ -1891,10 +1891,28 @@ html[data-theme='dark'] .project-plate img {
   gap: var(--space-2);
   padding: var(--space-6) 0;
   color: var(--muted);
+  animation: project-filter-fade 180ms var(--ease-out);
 }
 
 .project-empty[hidden] {
   display: none;
+}
+
+@keyframes project-filter-fade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-empty {
+    animation: none;
+  }
 }
 
 .project-empty p {

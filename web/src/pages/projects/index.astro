@@ -230,19 +230,72 @@ const itemListJsonLd = {
         window.history.replaceState(null, '', target)
       }
 
-      const apply = (updateUrl) => {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+      const runningAnims = new Map()
+      const FILTER_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
+
+      const runAnim = (item, keyframes, duration) => {
+        const anim = item.animate(keyframes, { duration, easing: FILTER_EASE })
+        runningAnims.set(item, anim)
+        const clear = () => {
+          if (runningAnims.get(item) === anim) runningAnims.delete(item)
+        }
+        anim.addEventListener('finish', clear, { once: true })
+        anim.addEventListener('cancel', clear, { once: true })
+      }
+
+      const apply = (updateUrl, shouldAnimate = false) => {
         const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
         const matchesQuery = (item) => {
           const haystack = item.dataset.search ?? ''
           return tokens.every((token) => haystack.includes(token))
         }
         const catsOf = (item) => (item.dataset.cats ?? '').split(' ')
-        let shown = 0
+        const canAnimate =
+          shouldAnimate && !reducedMotion.matches && typeof Element.prototype.animate === 'function'
 
+        const firstRects = new Map()
+        if (canAnimate) {
+          for (const item of items) {
+            if (!item.hidden) firstRects.set(item, item.getBoundingClientRect())
+          }
+          for (const anim of runningAnims.values()) anim.cancel()
+          runningAnims.clear()
+        }
+
+        let shown = 0
         for (const item of items) {
           const match = matchesQuery(item) && (!activeCat || catsOf(item).includes(activeCat))
           item.hidden = !match
           if (match) shown++
+        }
+
+        if (canAnimate) {
+          for (const item of items) {
+            if (item.hidden) continue
+            const first = firstRects.get(item)
+            if (first) {
+              const last = item.getBoundingClientRect()
+              const dx = first.left - last.left
+              const dy = first.top - last.top
+              if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+                runAnim(
+                  item,
+                  [{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+                  240,
+                )
+              }
+            } else {
+              runAnim(
+                item,
+                [
+                  { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
+                  { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+                ],
+                200,
+              )
+            }
+          }
         }
 
         // Chip counts follow the search, so each chip says what it would show.
@@ -279,8 +332,10 @@ const itemListJsonLd = {
 
       for (const btn of catButtons) {
         btn.addEventListener('click', () => {
-          activeCat = btn.dataset.projectCat ?? ''
-          apply(true)
+          const nextCat = btn.dataset.projectCat ?? ''
+          if (nextCat === activeCat) return
+          activeCat = nextCat
+          apply(true, true)
           revealActive()
         })
       }
@@ -297,14 +352,14 @@ const itemListJsonLd = {
 
       searchInput?.addEventListener('input', () => {
         query = searchInput.value.trim()
-        apply(true)
+        apply(true, true)
       })
 
       searchInput?.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && searchInput.value) {
           searchInput.value = ''
           query = ''
-          apply(true)
+          apply(true, true)
         }
       })
 
@@ -313,12 +368,12 @@ const itemListJsonLd = {
           activeCat = ''
           query = ''
           if (searchInput) searchInput.value = ''
-          apply(true)
+          apply(true, true)
           catButtons[0]?.focus()
         })
       }
 
-      apply(false)
+      apply(false, false)
       revealActive()
     })()
   </script>
