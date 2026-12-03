@@ -36,6 +36,7 @@ async function main() {
   // 1. config.ts derives opensource from unified projects[]
   assert.deepStrictEqual(opensource.active, [
     'rishi23root/comic-to-video',
+    'rishi23root/ccserver',
     'saeeddhqan/Maryam',
     'rishi23root/ads_platform',
     'rishi23root/resume-editor',
@@ -314,6 +315,7 @@ async function main() {
       'FlowForge',
       'Manga Recap',
       'MetaIntel.AI',
+      'ccserver',
       'Maryam',
       'Bidding Karo',
       'Ads Platform',
@@ -332,7 +334,7 @@ async function main() {
     getFeaturedProjects(sampleProjects).map((p) => p.title),
     ['Zero', 'Hundred', 'Thousand', 'Unordered'],
   )
-  assert.strictEqual(getFeaturedProjects().length, 11)
+  assert.strictEqual(getFeaturedProjects().length, 12)
 
   // Every site project has a known category; images are small, local WebP with alt text.
   assert.doesNotThrow(() => assertValidProjects(getOrderedProjects()))
@@ -359,9 +361,9 @@ async function main() {
   assert.deepStrictEqual(
     getProjectCategories(getOrderedProjects()).map(({ id, count }) => [id, count]),
     [
-      ['products', 2],
+      ['products', 3],
       ['client', 6],
-      ['open-source', 8],
+      ['open-source', 9],
       ['tools', 4],
     ],
   )
