@@ -111,7 +111,7 @@
       "title": "ccserver",
       "repo": "rishi23root/ccserver",
       "image": "/projects/ccserver.webp",
-      "imageAlt": "GitHub preview card for rishi23root/ccserver: repository name, description and stats",
+      "imageAlt": "ccserver light-mode telemetry dashboard showing PRs merged, sub-agents, API spend, host RAM and storage, provider limits, orchestration trends, and PR growth",
       "role": "Author",
       "blurb": "Zero-poll telemetry dashboard for self-hosted AI coding workstations",
       "url": "https://github.com/rishi23root/ccserver",
