@@ -96,6 +96,16 @@
       "featured": true
     },
     {
+      "title": "MetaIntel.AI",
+      "role": "Landing site",
+      "blurb": "Hyper-realistic MetaHuman digital sales assistants powered by AI",
+      "url": "https://metaintel.ai",
+      "categories": ["client"],
+      "tags": ["work", "ai", "metahuman"],
+      "order": 3,
+      "featured": true
+    },
+    {
       "title": "Maryam",
       "repo": "saeeddhqan/Maryam",
       "image": "/projects/maryam.webp",
@@ -105,7 +115,7 @@
       "url": "https://github.com/saeeddhqan/Maryam",
       "categories": ["open-source"],
       "tags": ["security", "python"],
-      "order": 3,
+      "order": 4,
       "featured": true
     },
     {
@@ -117,7 +127,7 @@
       "imageAlt": "Bidding Karo home page: \u201cPremium E-Auction Bidding\u201d hero with a gavel and a Bid now button",
       "categories": ["client"],
       "tags": ["react-native", "expo", "mobile"],
-      "order": 4,
+      "order": 5,
       "featured": true
     },
     {
@@ -128,7 +138,7 @@
       "url": "https://github.com/rishi23root/ads_platform",
       "categories": ["open-source"],
       "tags": ["next.js", "postgres", "redis"],
-      "order": 5,
+      "order": 6,
       "featured": true
     },
     {
@@ -140,7 +150,7 @@
       "imageAlt": "Social Kings landing page: dark hero with the headline \u201cAmplify Engagement on Instagram, Facebook, LinkedIn & More\u201d",
       "categories": ["client", "tools"],
       "tags": ["extension", "social"],
-      "order": 6,
+      "order": 7,
       "featured": true
     },
     {
@@ -153,7 +163,7 @@
       "url": "https://github.com/rishi23root/resume-editor",
       "categories": ["open-source"],
       "tags": ["typescript", "web-app"],
-      "order": 7,
+      "order": 8,
       "featured": true
     },
     {
@@ -166,7 +176,7 @@
       "url": "https://github.com/rishi23root/pyblink",
       "categories": ["open-source", "tools"],
       "tags": ["python", "cv", "automation"],
-      "order": 8,
+      "order": 9,
       "featured": true
     },
     {
@@ -179,7 +189,7 @@
       "url": "https://github.com/rishi23root/opencv_wrap",
       "categories": ["open-source", "tools"],
       "tags": ["python", "cv"],
-      "order": 9,
+      "order": 10,
       "featured": true
     },
     {
@@ -192,18 +202,8 @@
       "url": "https://github.com/rishi23root/resume-curator",
       "categories": ["open-source", "tools"],
       "tags": ["python", "latex"],
-      "order": 10,
-      "featured": true
-    },
-    {
-      "title": "MetaIntel.AI",
-      "role": "Landing site",
-      "blurb": "Hyper-realistic MetaHuman digital sales assistants powered by AI",
-      "url": "https://metaintel.ai",
-      "categories": ["client"],
-      "tags": ["ai", "metahuman", "react"],
       "order": 11,
-      "featured": false
+      "featured": true
     },
     {
       "title": "GoodPuff",

@@ -313,6 +313,7 @@ async function main() {
     [
       'FlowForge',
       'Manga Recap',
+      'MetaIntel.AI',
       'Maryam',
       'Bidding Karo',
       'Ads Platform',
@@ -321,7 +322,6 @@ async function main() {
       'pyblink',
       'opencv_wrap',
       'resume-curator',
-      'MetaIntel.AI',
       'GoodPuff',
       'Trikala Architects',
       'Event Management',
@@ -332,7 +332,7 @@ async function main() {
     getFeaturedProjects(sampleProjects).map((p) => p.title),
     ['Zero', 'Hundred', 'Thousand', 'Unordered'],
   )
-  assert.strictEqual(getFeaturedProjects().length, 10)
+  assert.strictEqual(getFeaturedProjects().length, 11)
 
   // Every site project has a known category; images are small, local WebP with alt text.
   assert.doesNotThrow(() => assertValidProjects(getOrderedProjects()))
