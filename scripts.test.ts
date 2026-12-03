@@ -35,19 +35,17 @@ import type { CommandAction } from './web/src/components/command-palette/types'
 async function main() {
   // 1. config.ts derives opensource from unified projects[]
   assert.deepStrictEqual(opensource.active, [
-    'saeeddhqan/Maryam',
-    'EpicGames/PixelStreamingInfrastructure',
-    'rishi23root/opencv_wrap',
-    'rishi23root/pyblink',
-    'rishi23root/resume-editor',
-    'rishi23root/selenium-automations',
     'rishi23root/comic-to-video',
+    'saeeddhqan/Maryam',
+    'rishi23root/ads_platform',
+    'rishi23root/resume-editor',
+    'rishi23root/pyblink',
+    'rishi23root/opencv_wrap',
     'rishi23root/resume-curator',
-    'rishi23root/Event-Management',
   ])
   assert.strictEqual(
-    opensource.blurbs['EpicGames/PixelStreamingInfrastructure'],
-    'Unreal Pixel Streaming servers and frontend',
+    opensource.blurbs['saeeddhqan/Maryam'],
+    'Open-source OSINT framework',
   )
 
   // 2. index.ts escaping, zero-star omission, and liked formatting
@@ -313,20 +311,20 @@ async function main() {
   assert.deepStrictEqual(
     getOrderedProjects().map((p) => p.title),
     [
-      'Maryam',
-      'Pixel Streaming Infrastructure',
-      'opencv_wrap',
-      'pyblink',
-      'resume-editor',
-      'selenium-automations',
-      'Manga Recap',
-      'resume-curator',
       'FlowForge',
-      'Social Kings',
-      'GoodPuff',
+      'Manga Recap',
+      'MetaIntel.AI',
+      'Maryam',
       'Bidding Karo',
-      'Event Management',
+      'Ads Platform',
+      'Social Kings',
+      'resume-editor',
+      'pyblink',
+      'opencv_wrap',
+      'resume-curator',
+      'GoodPuff',
       'Trikala Architects',
+      'Event Management',
     ],
   )
 
@@ -334,7 +332,7 @@ async function main() {
     getFeaturedProjects(sampleProjects).map((p) => p.title),
     ['Zero', 'Hundred', 'Thousand', 'Unordered'],
   )
-  assert.strictEqual(getFeaturedProjects().length, 14)
+  assert.strictEqual(getFeaturedProjects().length, 11)
 
   // Every site project has a known category; images are small, local WebP with alt text.
   assert.doesNotThrow(() => assertValidProjects(getOrderedProjects()))
@@ -362,9 +360,9 @@ async function main() {
     getProjectCategories(getOrderedProjects()).map(({ id, count }) => [id, count]),
     [
       ['products', 2],
-      ['client', 5],
-      ['open-source', 9],
-      ['tools', 5],
+      ['client', 6],
+      ['open-source', 8],
+      ['tools', 4],
     ],
   )
 
