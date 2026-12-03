@@ -321,6 +321,7 @@ async function main() {
       'pyblink',
       'opencv_wrap',
       'resume-curator',
+      'MetaIntel.AI',
       'GoodPuff',
       'Trikala Architects',
       'Event Management',
@@ -359,7 +360,7 @@ async function main() {
     getProjectCategories(getOrderedProjects()).map(({ id, count }) => [id, count]),
     [
       ['products', 2],
-      ['client', 5],
+      ['client', 6],
       ['open-source', 8],
       ['tools', 4],
     ],

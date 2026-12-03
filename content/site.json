@@ -196,6 +196,16 @@
       "featured": true
     },
     {
+      "title": "MetaIntel.AI",
+      "role": "Landing site",
+      "blurb": "Hyper-realistic MetaHuman digital sales assistants powered by AI",
+      "url": "https://metaintel.ai",
+      "categories": ["client"],
+      "tags": ["ai", "metahuman", "react"],
+      "order": 11,
+      "featured": false
+    },
+    {
       "title": "GoodPuff",
       "role": "With Tushar (branding) and Sid (website preview)",
       "blurb": "Brand and storefront for a nicotine-free aroma inhaler",
@@ -204,7 +214,7 @@
       "imageAlt": "GoodPuff storefront: the headline \u201cThe good kind of puff\u201d beside a sage-green inhaler on a mint leaf",
       "categories": ["client"],
       "tags": ["brand", "storefront"],
-      "order": 11,
+      "order": 12,
       "featured": false
     },
     {
@@ -216,7 +226,7 @@
       "imageAlt": "Trikala Architects home page: the studio name over a rendering of a modern apartment building",
       "categories": ["client"],
       "tags": ["website", "architecture"],
-      "order": 12,
+      "order": 13,
       "featured": false
     },
     {
@@ -229,7 +239,7 @@
       "imageAlt": "Event Management home page: \u201cUnite for Nature\u201d headline beside hands holding seedlings in soil",
       "categories": ["client", "open-source"],
       "tags": ["next.js", "web-app"],
-      "order": 13,
+      "order": 14,
       "featured": false
     }
   ],
