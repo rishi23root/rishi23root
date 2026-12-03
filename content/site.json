@@ -100,6 +100,8 @@
       "role": "Landing site",
       "blurb": "Hyper-realistic MetaHuman digital sales assistants powered by AI",
       "url": "https://metaintel.ai",
+      "image": "/projects/metaintel.webp",
+      "imageAlt": "MetaIntel.AI landing page: a hyper-realistic MetaHuman digital assistant beside the headline \u201cCreating AI Powered Digital Sales Assistants\u201d",
       "categories": ["client"],
       "tags": ["work", "ai", "metahuman"],
       "order": 3,
