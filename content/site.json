@@ -108,6 +108,19 @@
       "featured": true
     },
     {
+      "title": "ccserver",
+      "repo": "rishi23root/ccserver",
+      "image": "/projects/ccserver.webp",
+      "imageAlt": "GitHub preview card for rishi23root/ccserver: repository name, description and stats",
+      "role": "Author",
+      "blurb": "Zero-poll telemetry dashboard for self-hosted AI coding workstations",
+      "url": "https://github.com/rishi23root/ccserver",
+      "categories": ["products", "open-source"],
+      "tags": ["ai", "telemetry", "python"],
+      "order": 4,
+      "featured": true
+    },
+    {
       "title": "Maryam",
       "repo": "saeeddhqan/Maryam",
       "image": "/projects/maryam.webp",
@@ -117,7 +130,7 @@
       "url": "https://github.com/saeeddhqan/Maryam",
       "categories": ["open-source"],
       "tags": ["security", "python"],
-      "order": 4,
+      "order": 5,
       "featured": true
     },
     {
@@ -129,7 +142,7 @@
       "imageAlt": "Bidding Karo home page: \u201cPremium E-Auction Bidding\u201d hero with a gavel and a Bid now button",
       "categories": ["client"],
       "tags": ["react-native", "expo", "mobile"],
-      "order": 5,
+      "order": 6,
       "featured": true
     },
     {
@@ -140,7 +153,7 @@
       "url": "https://github.com/rishi23root/ads_platform",
       "categories": ["open-source"],
       "tags": ["next.js", "postgres", "redis"],
-      "order": 6,
+      "order": 7,
       "featured": true
     },
     {
@@ -152,7 +165,7 @@
       "imageAlt": "Social Kings landing page: dark hero with the headline \u201cAmplify Engagement on Instagram, Facebook, LinkedIn & More\u201d",
       "categories": ["client", "tools"],
       "tags": ["extension", "social"],
-      "order": 7,
+      "order": 8,
       "featured": true
     },
     {
@@ -165,7 +178,7 @@
       "url": "https://github.com/rishi23root/resume-editor",
       "categories": ["open-source"],
       "tags": ["typescript", "web-app"],
-      "order": 8,
+      "order": 9,
       "featured": true
     },
     {
@@ -178,7 +191,7 @@
       "url": "https://github.com/rishi23root/pyblink",
       "categories": ["open-source", "tools"],
       "tags": ["python", "cv", "automation"],
-      "order": 9,
+      "order": 10,
       "featured": true
     },
     {
@@ -191,7 +204,7 @@
       "url": "https://github.com/rishi23root/opencv_wrap",
       "categories": ["open-source", "tools"],
       "tags": ["python", "cv"],
-      "order": 10,
+      "order": 11,
       "featured": true
     },
     {
@@ -204,7 +217,7 @@
       "url": "https://github.com/rishi23root/resume-curator",
       "categories": ["open-source", "tools"],
       "tags": ["python", "latex"],
-      "order": 11,
+      "order": 12,
       "featured": true
     },
     {
@@ -216,7 +229,7 @@
       "imageAlt": "GoodPuff storefront: the headline \u201cThe good kind of puff\u201d beside a sage-green inhaler on a mint leaf",
       "categories": ["client"],
       "tags": ["brand", "storefront"],
-      "order": 12,
+      "order": 13,
       "featured": false
     },
     {
@@ -228,7 +241,7 @@
       "imageAlt": "Trikala Architects home page: the studio name over a rendering of a modern apartment building",
       "categories": ["client"],
       "tags": ["website", "architecture"],
-      "order": 13,
+      "order": 14,
       "featured": false
     },
     {
@@ -241,7 +254,7 @@
       "imageAlt": "Event Management home page: \u201cUnite for Nature\u201d headline beside hands holding seedlings in soil",
       "categories": ["client", "open-source"],
       "tags": ["next.js", "web-app"],
-      "order": 14,
+      "order": 15,
       "featured": false
     }
   ],
