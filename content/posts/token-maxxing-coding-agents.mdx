@@ -228,6 +228,23 @@ The same run showed where the tokens go. It used 496 million Claude tokens, and 
 
 That settled two things for me. Terse-output styles don't move this bill, because output is a rounding error next to re-read context. And skill text was not the biggest line either: the orchestrator thread alone used 216 million tokens, 44% of the run, most of it re-reading its own long context each time it woke to check on a child thread.
 
+### The dashboard I built so I'd stop counting by hand
+
+Every number in this post took a one-off script or a count by hand. While doing this work I kept wanting the same answers in one look, so I built ccserver. It is the tool I had needed from the first day.
+
+<RepoCard owner="rishi23root" repo="ccserver" />
+
+It is one page for the machine my agents run on:
+
+- **Provider limits.** How much quota is left on Claude, Codex, Cursor and Antigravity, and when each resets.
+- **Spend and tokens.** Daily cost and tokens by model and by provider, and the number I care about most: cost per merged PR.
+- **Pull requests.** Created, merged and open across my repos, with the ones that have conflicts or failing CI pulled out.
+- **Orchestration.** Threads and subagents per day, read straight from T3 Code's local database.
+
+The backend is plain Python with no packages to install, and the page is plain HTML and SVG with no build step. It does nothing until I open it or press refresh: no background polling, and it never starts an agent. It is MIT licensed, so take it, run it on your own box and tell me what breaks.
+
+The spend panels stand on [ccusage](https://github.com/ryoppippi/ccusage) by [@ryoppippi](https://x.com/ryoppippi), which reads the agent CLIs' local logs and turns them into token and cost reports. That tool is where the idea came from. ccserver puts its numbers next to quota, PRs and orchestration so I can see what a merged PR cost me.
+
 ## What I recommend
 
 - **Count the prompt before you cut anything.** Total the description characters per source. I assumed my own skills were the problem, and they were a sixth the size of the plugin catalogue.
@@ -238,5 +255,6 @@ That settled two things for me. Terse-output styles don't move this bill, becaus
 - **Check each tool separately.** A skill folder one tool reads may be invisible to the next.
 - **Cut what a role opens before you compress the wording.** Halving my file count cut a reviewer's reading by 49%. Rewriting for brevity got 8.5%.
 - **Look at cache reads, not output.** In my run they were 97% of the tokens. Anything that is re-sent every turn, in a long thread, is where the cost is.
+- **Put the numbers where you'll see them.** A dashboard such as ccserver, or ccusage on its own, beats a script you run once and forget.
 
 When not to bother: if you have a handful of skills and no marketplace plugins, the saving is a few hundred tokens a turn. Count once and move on.
