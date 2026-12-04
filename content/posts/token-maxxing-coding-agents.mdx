@@ -241,7 +241,7 @@ It is one page for the machine my agents run on:
 - **Pull requests.** Created, merged and open across my repos, with the ones that have conflicts or failing CI pulled out.
 - **Orchestration.** Threads and subagents per day, read straight from T3 Code's local database.
 
-The backend is plain Python with no packages to install, and the page is plain HTML and SVG with no build step. It does nothing until I open it or press refresh: no background polling, and it never starts an agent. It is MIT licensed, so take it, run it on your own box and tell me what breaks.
+The backend is plain Python with no Python packages to install, and the page is plain HTML and SVG with no build step. It does nothing until I open it or press refresh: no background polling, and it never starts an agent. It is MIT licensed, so take it, run it on your own box and tell me what breaks.
 
 The spend panels stand on [ccusage](https://github.com/ryoppippi/ccusage) by [@ryoppippi](https://x.com/ryoppippi), which reads the agent CLIs' local logs and turns them into token and cost reports. That tool is where the idea came from. ccserver puts its numbers next to quota, PRs and orchestration so I can see what a merged PR cost me.
 
