@@ -106,6 +106,8 @@ Before starting on the skills, I had four subagents trimming my project notes in
 
 The routers' dispatch loop ended with an instruction in the skill to log each task, and when a review checked the per-task stats file on Nov 24 it still didn't exist — zero rows. Replacing that instruction with a hook that writes events automatically logged 1.6 MB of events in about 80 minutes.
 
+A structured log didn't fully fix it either. By Dec 3 the per-task stats file had 485 rows, and only 77 of them carried a token count, because the agents skipped the optional fields. The token numbers further down come from the session logs instead.
+
 {/* TODO(Rishabh): real spend before and after. I have no cost or quota numbers for this change yet, only character counts. */}
 
 ## Architecture
@@ -144,7 +146,44 @@ disable-model-invocation: true
 
 With that flag the model can't decide on its own to open the skill. It loads when I name it.
 
-{/* TODO(Rishabh): paste the real frontmatter of one router and the measuring part of the footprint script. The log names the script but doesn't contain its code, so there are no commands here. */}
+{/* TODO(Rishabh): the Nov 17–21 footprint script and the original router files are not on the machine this was written from. Paste the measuring part of that script here if you want it shown. */}
+
+The skills later moved into their own repository, and a seat there is one small skill. This is the whole frontmatter of the senior seat:
+
+```yaml
+---
+name: senior
+description: Senior seat. Owns the spec gate, the split into tickets and the merge gate.
+metadata:
+  layer: "1"
+  role: seat
+  requires: "improve spec tickets dispatch review ship handoff"
+  reads: "principles"
+  escalates: "10x"
+---
+```
+
+The measuring there is one Node script. Each role has a list of the files its standard run always reads, and the script adds up their sizes (trimmed here):
+
+```js
+const ROLES = {
+  'review-voice': expand(`
+    review/SKILL.md P:independent-review.md P:command-check.md P:bounded-output.md
+    P:test-behaviour.md P:smallest-change.md P:terse-output.md P:roles.md P:evidence.md
+  `),
+  // orchestrator, junior, mid, senior…
+};
+
+const size = (f) => fs.statSync(path.join(ROOT, f)).size;
+const total = (files) => ({ files: files.length, bytes: files.reduce((sum, f) => sum + size(f), 0) });
+
+for (const [name, files] of Object.entries(ROLES)) {
+  const t = total(files);
+  console.log(`role ${name} ${t.files} ${t.bytes}`);
+}
+```
+
+A change that moves a file or a read path has to edit the role's list, so the number can't drift quietly.
 
 How each number was measured:
 
@@ -152,6 +191,8 @@ How each number was measured:
 2. **Bytes.** The same script sums the size of each linked `SKILL.md`.
 3. **Cursor's catalogue.** I compared the skills block from a live prompt with the built-in skills folder and the plugin cache, then grouped the description lengths by plugin.
 4. **Tokens.** Characters ÷ 4. I didn't run a tokenizer.
+5. **What a role reads.** The role lists above, bytes ÷ 4.
+6. **Tokens used by a run.** The Claude session logs for that run's time window, each message counted once. Agents on other providers are not counted, and I applied no price list.
 
 ## Results
 
@@ -166,6 +207,27 @@ From baseline to routers that is −76.0% description characters and −85.0% `S
 
 Saving about 1,600 tokens a turn on my own stack is small next to the full context window, but every turn of every new thread pays that cost from cold — and fixing the trigger collisions and references to parked skills was worth more than the token reduction anyway.
 
+### Ten days later: fewer files beat fewer words
+
+By the end of November the skills lived in their own repository: 14 skills, with about 700 characters of description between them. The descriptions were no longer the cost. What an agent reads after it opens a skill was.
+
+On Dec 1–2 I ran a cleanup with two targets: half the files and half the text, behaviour unchanged.
+
+| Measure | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| Tracked files | 254 | 130 | −49% |
+| Skill text, bytes | 213,491 | 195,411 | −8.5% |
+| Junior thread reads, ≈ tokens | 37,900 | 30,700 | −19% |
+| Orchestrator reads, ≈ tokens | 37,300 | 33,800 | −9% |
+| Senior on a project parent, ≈ tokens | 14,700 | 10,300 | −30% |
+| Review voice, ≈ tokens | 8,700 | 4,400 | −49% |
+
+The text target was missed by a long way. What was left was rule text, and there was little restatement in it to cut. The gains came from each role opening fewer files: a review voice's standard read went from about 8,700 tokens to about 4,400, even though the repository's text barely shrank.
+
+The same run showed where the tokens go. It used 496 million Claude tokens, and 97% of them were cache reads: context the model had already seen, sent again on the next turn. Output was 2.4 million, under 0.5%.
+
+That settled two things for me. Terse-output styles don't move this bill, because output is a rounding error next to re-read context. And skill text was not the biggest line either: the orchestrator thread alone used 216 million tokens, 44% of the run, most of it re-reading its own long context each time it woke to check on a child thread.
+
 ## What I recommend
 
 - **Count the prompt before you cut anything.** Total the description characters per source. I assumed my own skills were the problem, and they were a sixth the size of the plugin catalogue.
@@ -174,5 +236,7 @@ Saving about 1,600 tokens a turn on my own stack is small next to the full conte
 - **Make heavy skills named-only**, and put a few routers in front of the playbooks instead of exposing all of them.
 - **If something has to happen every time, make it a hook or a script.** A sentence in a skill is a request.
 - **Check each tool separately.** A skill folder one tool reads may be invisible to the next.
+- **Cut what a role opens before you compress the wording.** Halving my file count cut a reviewer's reading by 49%. Rewriting for brevity got 8.5%.
+- **Look at cache reads, not output.** In my run they were 97% of the tokens. Anything that is re-sent every turn, in a long thread, is where the cost is.
 
 When not to bother: if you have a handful of skills and no marketplace plugins, the saving is a few hundred tokens a turn. Count once and move on.
