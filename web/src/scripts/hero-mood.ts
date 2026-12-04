@@ -129,8 +129,12 @@ export function initHeroMood(shell: HTMLElement) {
       onPlateReady()
       return
     }
-    img.addEventListener('load', onPlateReady, { once: true })
-    img.addEventListener('error', onPlateReady, { once: true })
+    // A still that "next" has already replaced must not settle the layout.
+    const ready = () => {
+      if (scene.isConnected) onPlateReady()
+    }
+    img.addEventListener('load', ready, { once: true })
+    img.addEventListener('error', ready, { once: true })
   }
 
   const syncMeta = () => {
