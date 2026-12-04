@@ -27,15 +27,33 @@ const latestPostDate = posts.reduce(
 )
 const postDates = new Map(posts.map((post) => [post.slug, new Date(post.updated ?? post.date)]))
 
+// Astro's 'hover' strategy has no touch listener, so phones need their own.
+const prefetchOnTouch = {
+  name: 'prefetch-on-touch',
+  hooks: {
+    'astro:config:setup': ({ injectScript }) => {
+      injectScript(
+        'page',
+        `import { prefetch } from 'astro:prefetch'
+document.addEventListener('touchstart', (e) => {
+  const a = e.target.closest?.('a[href]:not([data-astro-prefetch="false"])')
+  if (a) prefetch(a.href)
+}, { passive: true })`,
+      )
+    },
+  },
+}
+
 export default defineConfig({
   site: SITE_URL,
   output: 'static',
   trailingSlash: 'always',
   server: { host: '0.0.0.0' },
   // Fetch a same-site page while the pointer is on its link (touchstart on
-  // phones), so the click lands on a cached document.
+  // phones, below), so the click lands on a cached document.
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   integrations: [
+    prefetchOnTouch,
     excalidrawBake(),
     mdx(),
     sitemap({
