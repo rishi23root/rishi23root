@@ -10,7 +10,7 @@ import { externalLinkAttrs, isExternalHref } from '../src/lib/links'
 import { rehypeExternalLinks } from '../src/lib/rehypeExternalLinks'
 import { rehypePublicImageSize } from '../src/lib/rehypePublicImageSize'
 import { score } from '../src/components/command-palette/palette'
-import { createMoodBag } from '../src/components/moods/cycle'
+import { advanceMood, createMoodCycle, MOOD_CYCLE_KEY, peekNextMood, showMood } from '../src/components/moods/cycle'
 import { firstMoodPreloadScript } from '../src/components/moods/preload'
 import siteContent from '../../content/site.json'
 import { statSync } from 'node:fs'
@@ -136,15 +136,32 @@ assert.ok(score(longTitle, 'target') > 50)
 assert.strictEqual(score('writing', 'wtg'), 20)
 assert.strictEqual(score('home', 'zzz'), 0)
 
-// 12. cycle.ts createMoodBag visits all items and obeys avoidFirst on wrap-around
-const bag = createMoodBag('test-bag')
+// 12. cycle.ts: listed order, wrap, resume (current and old shuffled state), removed mood
+const stored = new Map<string, string>()
+const storage = {
+  getItem: (k: string) => stored.get(k) ?? null,
+  setItem: (k: string, v: string) => void stored.set(k, v),
+}
+Object.assign(globalThis, { window: { localStorage: storage } })
+const cycle = createMoodCycle('test-cycle')
 const ids = ['a', 'b', 'c']
-const first = bag.advance(ids, null)
-assert.strictEqual(first.index, 0)
-assert.ok(bag.sameSet(first.order, ids))
-const wrapped = bag.advance(ids, { order: ids, index: 2 })
-assert.strictEqual(wrapped.index, 0)
-assert.notStrictEqual(wrapped.order[0], 'c')
+const load = (list = ids) => cycle.advance(list, cycle.read())
+assert.deepStrictEqual([load(), load(), load(), load()], ['a', 'b', 'c', 'a'])
+stored.set('test-cycle', JSON.stringify({ order: ['c', 'a', 'b'], index: 1 }))
+assert.strictEqual(load(), 'b', 'old shuffled state resumes at the listed successor')
+assert.strictEqual(load(['a', 'c']), 'a', 'saved mood no longer listed: start from the first')
+stored.set('test-cycle', 'not json')
+assert.strictEqual(load(), 'a')
+
+// 12b. the plate's side: Next walks from the mood on screen, and the peek matches it
+const slots = ids.map((id) => ({ id }))
+showMood('b')
+for (const expected of ['c', 'a', 'b']) {
+  assert.strictEqual(peekNextMood(slots), expected)
+  stored.clear() // another tab's writes do not move this page's place
+  assert.strictEqual(advanceMood(slots), expected)
+}
+Reflect.deleteProperty(globalThis, 'window')
 
 // 13. socials-menu.ts DOM state machine (pin, null-relatedTarget focusout, panel mousedown, Escape)
 const require = createRequire(import.meta.url)
@@ -341,11 +358,15 @@ for (const mood of moodSlots) {
   assert.ok(publicSize(mood.avif) <= publicSize(mood.src) * 0.7, `${mood.id}: AVIF not 30% smaller`)
 }
 
+/** tsx wraps nested functions in `__name` (esbuild keepNames); the Astro build does not. */
+const headScript = (slots: Parameters<typeof firstMoodPreloadScript>[0]) =>
+  `var __name = (fn) => fn;${firstMoodPreloadScript(slots)}`
+
 // 15. preload.ts: the head preload asks for the AVIF when there is one, else the WebP
 for (const mood of moodSlots) {
   const page = new JSDOM('<!doctype html><head></head>', { url: `https://example.com/?mood=${mood.id}` })
   const win = page.window
-  new Function('window', 'document', firstMoodPreloadScript(moodSlots))(
+  new Function('window', 'document', headScript(moodSlots))(
     { matchMedia: () => ({ matches: true }), location: win.location, localStorage: win.localStorage },
     win.document,
   )
@@ -354,6 +375,28 @@ for (const mood of moodSlots) {
   assert.strictEqual(links[0].getAttribute('href'), mood.avif ?? mood.src)
   assert.strictEqual(links[0].getAttribute('type'), mood.avif ? 'image/avif' : 'image/webp')
   win.close()
+}
+
+// 16. preload.ts: seven loads follow site.json order, the eighth wraps; `?mood=` is remembered
+{
+  const home = new JSDOM('<!doctype html><head></head>', { url: 'https://example.com/' })
+  const run = (search = '') => {
+    const win: { __heroMoodFirst?: string } & Record<string, unknown> = {
+      matchMedia: () => ({ matches: true }),
+      location: { search },
+      localStorage: home.window.localStorage,
+    }
+    new Function('window', 'document', headScript(moodSlots))(win, home.window.document)
+    return win.__heroMoodFirst
+  }
+  const listed = moodSlots.map((m) => m.id)
+  assert.deepStrictEqual(Array.from({ length: 8 }, () => run()), [...listed, listed[0]])
+  home.window.localStorage.setItem(MOOD_CYCLE_KEY, JSON.stringify({ order: [...listed].reverse(), index: 2 }))
+  const saw = [...listed].reverse()[2]
+  assert.strictEqual(run(), listed[(listed.indexOf(saw) + 1) % listed.length])
+  assert.strictEqual(run('?mood=tennis'), 'tennis')
+  assert.strictEqual(run(), listed[(listed.indexOf('tennis') + 1) % listed.length])
+  home.window.close()
 }
 
 console.log('web.test.ts: all assertions passed')

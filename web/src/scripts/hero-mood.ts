@@ -1,4 +1,4 @@
-import { adoptCurrentMood, advanceMood, peekNextMood } from '../components/moods/cycle'
+import { advanceMood, peekNextMood, showMood } from '../components/moods/cycle'
 import { DESKTOP_MQ } from '../components/moods/media'
 import type { MoodSlot } from '../components/moods/types'
 import { settleMoodLayout } from '../lib/settleMood'
@@ -27,12 +27,11 @@ function initialSlot(moods: MoodSlot[], forced?: string | null): MoodSlot | null
   if (!moods.length) return null
   const early = window.__heroMoodFirst
   window.__heroMoodFirst = undefined
-  const hit = byId(moods, forced)
-  if (hit) return hit
-  // The head script already advanced the bag for this load: adopt its pick.
-  if (early) {
-    const adopted = byId(moods, adoptCurrentMood(moods) ?? early)
-    if (adopted) return adopted
+  // `?mood=` wins; else the head script's pick, which it has already preloaded.
+  const hit = byId(moods, forced) ?? byId(moods, early)
+  if (hit) {
+    showMood(hit.id)
+    return hit
   }
   return byId(moods, advanceMood(moods)) ?? moods[0]
 }
@@ -108,9 +107,8 @@ function makeStill(mood: MoodSlot & { src: string }, className: string): HTMLEle
 /**
  * Portrait mood plate (HeroMoodShell.astro). Desktop only (≥1024px): the
  * plate is display:none below that, so nothing is built or downloaded there.
- * Each full desktop load advances the shuffle-bag cycle (no repeats until
- * every mood has been seen). "next" in the caption advances the same cycle in
- * place with a crossfade.
+ * Each full desktop load moves one mood on in the listed order, and "next" in
+ * the caption does the same in place with a crossfade.
  */
 export function initHeroMood(shell: HTMLElement) {
   const template = shell.querySelector<HTMLTemplateElement>('template')
@@ -178,8 +176,7 @@ export function initHeroMood(shell: HTMLElement) {
   }
 
   const next = () => {
-    let id = advanceMood(moods)
-    if (id === slot?.id && moods.length > 1) id = advanceMood(moods)
+    const id = advanceMood(moods)
     const target = byId(moods, id)
     if (!target || target.id === slot?.id) return
     window.clearTimeout(timer)
