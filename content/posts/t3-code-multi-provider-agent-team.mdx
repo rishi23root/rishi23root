@@ -3,7 +3,7 @@ title: "How I split agent work across threads in T3 Code: 5 helpers, 549k tokens
 seoTitle: "Splitting coding-agent work across threads in T3 Code: rules, token numbers, failures"
 date: 2026-11-28
 slug: t3-code-multi-provider-agent-team
-summary: The rules I use to hand coding-agent work to child threads in T3 Code, measured on one Claude-only build where five helpers used 548,808 tokens and a cold review found 25 issues.
+summary: The rules I use to hand coding-agent work to child threads in T3 Code, with token counts from two runs, five helpers at 548,808 tokens and a 14-PR run where the orchestrator used 44%.
 draft: false
 author: Rishabh
 tags: [agents, t3-code, workflow]
@@ -25,7 +25,7 @@ I run my coding agents through [T3 Code](https://github.com/pingdotgg/t3code), a
 
 ## TL;DR
 
-<Callout tone="answer">One orchestrator thread reads the task, rewrites the brief, picks a model and hands the work to a child. The rules are written for any provider, but the one build I have measured ran on Claude models only: five helpers used 548,808 tokens. An Opus review that read the result cold found 25 issues, 1 of them critical, and all were fixed before the first commit.</Callout>
+<Callout tone="answer">One orchestrator thread reads the task, rewrites the brief, picks a model and hands the work to a child. On the first build I measured, Claude models only, five helpers used 548,808 tokens, and an Opus review that read the result cold found 25 issues, 1 of them critical. A later 14-PR run used 496 million Claude tokens, and the orchestrator thread alone was 44% of that, mostly from waking up to check on its children.</Callout>
 
 <RepoCard owner="pingdotgg" repo="t3code" />
 
@@ -95,6 +95,8 @@ I first wrote the dispatch loop as instructions: read the task, rewrite the brie
 
 The fix is boring: a hook writes the log, not the agent, and success is judged from CI and merge, not from the worker saying "done".
 
+Optional fields have the same problem. A later version of the log had 485 rows by Dec 3, and only 77 of them carried a token count. The token numbers in this post come from the harness and the session logs, not from anything an agent was asked to write down.
+
 ### A parallel notes agent wrote stale facts
 
 While one agent was setting up a server, I ran a second one in parallel to keep notes; it wrote "disk not wiped" while the disk was being wiped, and the main agent had to correct it. The agent doing the work writes its own notes now.
@@ -108,6 +110,20 @@ Those two quota failures are why the 15% floor exists — both happened mid-run 
 During a sync of a private notes repo, an agent deleted `.gitignore` and restored it in a follow-up commit. A secrets scan of the repo came back clean, so nothing leaked, but I hadn't expected an agent to touch `.gitignore` at all.
 
 {/* TODO(Rishabh): how did you notice the deleted .gitignore, and did anything get committed in between? */}
+
+### The orchestrator's waiting cost more than any builder
+
+On the 14-PR run in Results, the orchestrator thread used 216 million of 496 million tokens. Of its roughly 720 tool calls, 378 were waits on a child thread, and a wait came back in under a minute whatever window I asked for. Each wake re-read the orchestrator's whole context, which had grown to about 350,000 tokens. By my estimate that is about 130 million tokens, a quarter of the run, spent finding out that nothing had changed.
+
+A small helper that held the wait for the orchestrator was the first fix I tried. It reported "15 minutes passed" after about 3 minutes, twice, so the orchestrator went back to waiting on the thread directly.
+
+### Starts on providers that didn't run
+
+In that same run, 46 agents were started on other providers. 15 of them went to two providers that never ran, Codex and Cursor, and the orchestrator kept trying. The reviews that landed came from Claude and Antigravity.
+
+### A builder stopped on an approval prompt
+
+On the next run, Antigravity as a builder thread stopped twice waiting for approval of a GitHub write, once for 30 minutes before a Claude thread took the PR over. Its quota also ran out in the third review round: three starts failed, then resumed on their own after the reset.
 
 <Callout tone="warning">One thread per issue costs more tokens, not fewer. Each thread pays a cold start, so per-task accuracy goes up and the total bill goes up with it. It only pays off on a flat-rate plan.</Callout>
 
@@ -179,17 +195,43 @@ The agent harness reports token usage and elapsed time automatically when each c
 
 That is 548,808 tokens across 5 runs. The one tier 1 run, the Opus review, was 29% of it.
 
-{/* TODO(Rishabh): the manager thread's own token count and the wall-clock time for the whole build. The 549,000 figure is helpers only. */}
+{/* TODO(Rishabh): the manager thread's own token count and the wall-clock time for this Nov 24 build. The 549,000 figure is helpers only. The 14-PR run below does have the orchestrator's count. */}
 
 That review found 25 issues, 1 critical: one kind of task had no step that wrote the list of files a ticket may touch, so the junior seat would have refused its own first ticket. All 25 were fixed before the first commit. The behaviour test passed all 5 requests and reported 13 unclear sentences.
 
 The five-helper build above ran on Claude models only. Since then, real tickets on this repo have gone through build, review and merge: #102–#104 and #118, where Claude Sonnet built the change, Codex reviewed it, and I merged it.
+
+### A 14-PR run, with the orchestrator counted
+
+On Dec 1–2 I ran a cleanup of the same skills repo the way this post describes: one orchestrator, one thread per issue, every child PR merged into one integration branch, and one final PR for me. It took 16 hours on the clock, about 9.5 of them working; one thread sat stopped for six hours overnight on a full temp folder.
+
+| Role | Sessions | Tokens |
+| --- | ---: | ---: |
+| Orchestrator (Fable 5.2) | 1 | 216.1M |
+| Issue threads (Opus 5.5, Sonnet 5.5) | 15 | 230.4M |
+| Review voices | 32 | 27.6M |
+| Other helpers | 32 | 12.5M |
+| Cold eval runs (Haiku 5.5) | 67 | 9.7M |
+
+That is 496.3 million Claude tokens across 147 sessions for 14 child PRs. 97% were cache reads, meaning context sent again on a later turn, and output was 2.4 million, under 0.5%.
+
+Model choice showed up clearly. A Sonnet issue thread cost 5 to 9 million tokens. An Opus issue thread cost 8 to 48 million, and most were above 15 million. The tasks were not identical, but both sets of PRs passed the same review. The 131 subagents together used about 50 million tokens, a tenth of the run.
+
+How I measured it: the Claude session logs for every worktree of that repo, limited to the run's time window, each message counted once. Tokens used by agents on other providers are not counted, so the true total is higher, and I applied no price list. Subagents are sorted into roles by the first words of their brief, so a few may be in the wrong row.
+
+The run after that, on Dec 2, is the one where three providers reviewed together: 12 issues and 9 child PRs in 4 hours 39 minutes, with review voices from Codex (12 runs), Antigravity (12) and Claude Opus (7). Claude Sonnet built the last four child PRs, and the top-tier models only reviewed. I have no token count for that run.
 
 ## What I recommend
 
 Keep the manager thread small by feeding it conclusions rather than file dumps: let a cheaper model do the reading and save the strongest tier for judgement.
 
 Have a different context review the work. The author model missed a critical gap that a cold reader found. That review was the most expensive run in the build and I would pay it again.
+
+Start a fresh orchestrator for each batch of issues, from a handoff note. Mine grew to about 350,000 tokens of context and then paid for all of it on every wake. And make waiting cheap before anything else: it cost me more than the builders did.
+
+Build with the middle tier and review with the top one. My Sonnet threads cost a fraction of the Opus ones and passed the same review.
+
+When a provider fails to start once, mark it down for the rest of the run.
 
 Put anything that must run every time in a hook or script — a sentence saying "log the run" produced zero rows.
 
