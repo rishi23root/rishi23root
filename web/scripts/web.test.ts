@@ -11,6 +11,9 @@ import { rehypeExternalLinks } from '../src/lib/rehypeExternalLinks'
 import { rehypePublicImageSize } from '../src/lib/rehypePublicImageSize'
 import { score } from '../src/components/command-palette/palette'
 import { createMoodBag } from '../src/components/moods/cycle'
+import { firstMoodPreloadScript } from '../src/components/moods/preload'
+import siteContent from '../../content/site.json'
+import { statSync } from 'node:fs'
 import { initSocialsMenu } from '../src/scripts/socials-menu'
 
 // 7. safeJson escapes `<` against </script> breakout and handles undefined
@@ -326,5 +329,31 @@ assert.deepStrictEqual(linksTree.children[8].attributes, [
   { type: 'mdxJsxAttribute', name: 'target', value: '_self' },
 ])
 assert.strictEqual(linksTree.children[9].attributes?.length, 1)
+
+// 14. mood stills: each AVIF keeps its WebP fallback and is at least 30% smaller
+const publicSize = (src: string) => statSync(new URL(`../public${src}`, import.meta.url)).size
+const moodSlots: { id: string; src: string; avif?: string }[] = siteContent.moods
+assert.ok(moodSlots.some((m) => m.avif))
+for (const mood of moodSlots) {
+  assert.match(mood.src, /\.webp$/)
+  if (!mood.avif) continue
+  assert.match(mood.avif, /\.avif$/)
+  assert.ok(publicSize(mood.avif) <= publicSize(mood.src) * 0.7, `${mood.id}: AVIF not 30% smaller`)
+}
+
+// 15. preload.ts: the head preload asks for the AVIF when there is one, else the WebP
+for (const mood of moodSlots) {
+  const page = new JSDOM('<!doctype html><head></head>', { url: `https://example.com/?mood=${mood.id}` })
+  const win = page.window
+  new Function('window', 'document', firstMoodPreloadScript(moodSlots))(
+    { matchMedia: () => ({ matches: true }), location: win.location, localStorage: win.localStorage },
+    win.document,
+  )
+  const links = win.document.head.querySelectorAll('link[rel="preload"]')
+  assert.strictEqual(links.length, 1)
+  assert.strictEqual(links[0].getAttribute('href'), mood.avif ?? mood.src)
+  assert.strictEqual(links[0].getAttribute('type'), mood.avif ? 'image/avif' : 'image/webp')
+  win.close()
+}
 
 console.log('web.test.ts: all assertions passed')

@@ -37,15 +37,36 @@ function initialSlot(moods: MoodSlot[], forced?: string | null): MoodSlot | null
   return byId(moods, advanceMood(moods)) ?? moods[0]
 }
 
+/** `<picture>` that loads the AVIF where the browser can, else the WebP. */
+function makePicture(
+  mood: MoodSlot & { src: string },
+  priority: 'high' | 'low',
+): { picture: HTMLPictureElement; img: HTMLImageElement } {
+  const picture = document.createElement('picture')
+  // No box of its own: the img lays out as if it sat in the parent.
+  picture.style.display = 'contents'
+  if (mood.avif) {
+    const source = document.createElement('source')
+    source.type = 'image/avif'
+    source.srcset = mood.avif
+    picture.append(source)
+  }
+  const img = document.createElement('img')
+  img.decoding = 'async'
+  img.fetchPriority = priority
+  picture.append(img)
+  // Set last, inside the picture, so the WebP is not requested on its own.
+  img.src = mood.src
+  return { picture, img }
+}
+
 const prefetched = new Set<string>()
 
-function prefetch(src?: string) {
+function prefetch(mood: MoodSlot) {
+  const { src } = mood
   if (!src || prefetched.has(src)) return
   prefetched.add(src)
-  const img = new Image()
-  img.decoding = 'async'
-  img.fetchPriority = 'low'
-  img.src = src
+  makePicture({ ...mood, src }, 'low')
 }
 
 /** Run once the page (incl. the first mood image) has loaded, then idle. */
@@ -68,21 +89,18 @@ function afterLoad(fn: () => void): () => void {
   }
 }
 
-/** One still: scene > layer > img, same markup the plate has always used. */
-function makeStill(src: string, className: string): HTMLElement {
+/** One still: scene > layer > picture > img. */
+function makeStill(mood: MoodSlot & { src: string }, className: string): HTMLElement {
   const scene = document.createElement('div')
   scene.className = `mood-still-scene ${className}`.trim()
   const layer = document.createElement('div')
   layer.className = 'mood-layer'
-  const img = document.createElement('img')
+  const { picture, img } = makePicture(mood, 'high')
   img.alt = ''
   img.width = 720
   img.height = 1280
-  img.decoding = 'async'
-  img.fetchPriority = 'high'
   img.draggable = false
-  img.src = src
-  layer.append(img)
+  layer.append(picture)
   scene.append(layer)
   return scene
 }
@@ -155,7 +173,7 @@ export function initHeroMood(shell: HTMLElement) {
     if (!current) return
     cancelWarm = afterLoad(() => {
       const target = byId(moods, peekNextMood(moods))
-      if (target && target.id !== current.id) prefetch(target.src)
+      if (target && target.id !== current.id) prefetch(target)
     })
   }
 
@@ -168,8 +186,8 @@ export function initHeroMood(shell: HTMLElement) {
     const leaving = slot
     slot = target
     art.replaceChildren()
-    if (leaving?.src) art.append(makeStill(leaving.src, 'is-leaving'))
-    const entering = target.src ? makeStill(target.src, 'is-entering') : null
+    if (leaving?.src) art.append(makeStill({ ...leaving, src: leaving.src }, 'is-leaving'))
+    const entering = target.src ? makeStill({ ...target, src: target.src }, 'is-entering') : null
     if (entering) art.append(entering)
     syncMeta()
     warmNext()
@@ -207,7 +225,7 @@ export function initHeroMood(shell: HTMLElement) {
 
     slot = initialSlot(moods, readMoodParam())
     if (slot?.src) {
-      const still = makeStill(slot.src, '')
+      const still = makeStill({ ...slot, src: slot.src }, '')
       art.append(still)
       watchReady(still)
     }

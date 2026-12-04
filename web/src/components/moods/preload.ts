@@ -12,7 +12,7 @@ import type { MoodSlot } from './types'
  * advance again.
  */
 function preloadFirstMood(
-  moods: Pick<MoodSlot, 'id' | 'src'>[],
+  moods: Pick<MoodSlot, 'id' | 'src' | 'avif'>[],
   key: string,
   desktopMq: string,
   makeBag: typeof createMoodBag,
@@ -33,8 +33,11 @@ function preloadFirstMood(
       const link = document.createElement('link')
       link.rel = 'preload'
       link.as = 'image'
-      link.href = hit.src
-      if (/\.webp$/.test(hit.src)) link.type = 'image/webp'
+      // A browser without AVIF skips a preload of that type; the plate then
+      // loads the WebP itself.
+      link.href = hit.avif || hit.src
+      if (hit.avif) link.type = 'image/avif'
+      else if (/\.webp$/.test(hit.src)) link.type = 'image/webp'
       link.setAttribute('fetchpriority', 'high')
       link.setAttribute('data-hero-mood', id)
       document.head.appendChild(link)
@@ -47,7 +50,7 @@ function preloadFirstMood(
 /** The inline script source for index.astro's <head>. */
 export function firstMoodPreloadScript(moods: MoodSlot[]): string {
   // Only what the script needs; `<` escaped so data can't close the tag.
-  const args = [moods.map(({ id, src }) => ({ id, src })), MOOD_CYCLE_KEY, DESKTOP_MQ]
+  const args = [moods.map(({ id, src, avif }) => ({ id, src, avif })), MOOD_CYCLE_KEY, DESKTOP_MQ]
     .map((v) => safeJson(v))
     .join(',')
   return `(${preloadFirstMood})(${args},${createMoodBag})`

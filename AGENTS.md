@@ -47,6 +47,7 @@ Flow: edit `content/` / toolbox / template → `GITHUB_TOKEN=… npm run build:r
 | Link prefetch | `web/astro.config.mjs` → `prefetch` | Same-site links are fetched on hover (touchstart on phones) so navigation feels instant; opt a link out with `data-astro-prefetch="false"` |
 | Command palette (kbar) | `web/src/components/CommandPalette.astro` | Hidden UI; Cmd/Ctrl+K or `?`; chords `gh`/`gp`/`gw`/`gm` navigate, `tt` toggles theme; boot is tiny, palette chunk lazy-loaded |
 | Site-only content | `content/site.json` → `voiceBio`, `moods`, `capabilities` | README loaders ignore these; README shape unchanged |
+| Mood still | `web/public/mood/<id>.webp` (+ `<id>.avif`), `content/site.json` → `moods[]` | 720×1280. `src` is the WebP and is required; optional `avif` is served first, WebP is the fallback (`<picture>` on the plate and `/mood/`, typed preload in `<head>`). Encode the AVIF from the best original, never from the shipped WebP, and add it only if it is ≥ 30% smaller (`npm test` checks) and looks the same |
 | OG / Twitter / JSON-LD | `web/src/layouts/BaseLayout.astro` (+ page props) | Default OG image in `web/public`; posts use `og:type=article` |
 | RSS / llms.txt | `web/src/pages/rss.xml.ts`, `llms.txt.ts` | Built from content — no stale hand copy in `public/` |
 | Regenerate README locally | `GITHUB_TOKEN=… npm run build:readme` | Needs network + token for stats/featured/liked |
