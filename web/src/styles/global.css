@@ -97,7 +97,7 @@ html[data-theme='light'] {
   --dur: 280ms;
   --dur-slow: 520ms;
   --stagger: 60ms;
-  --mood-xfade: 420ms; /* mirrored by XFADE_MS in HeroMoodShell.tsx */
+  --mood-xfade: 420ms; /* mirrored by XFADE_MS in scripts/hero-mood.ts */
   --mood-settle: 1600ms; /* home settle slide; mirrored by SETTLE_MS in settleMood.ts */
   /* Caption row below the homepage plate: gap + reserved line height. */
   --mood-caption-gap: 0.45rem;

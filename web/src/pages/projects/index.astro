@@ -12,6 +12,9 @@ import {
   projectHostLabel,
 } from '../../lib/site'
 
+/** First row of cards (three columns on desktop): load these right away. */
+const EAGER_IMAGES = 3
+
 const ordered = getOrderedProjects()
 assertValidProjects(ordered)
 
@@ -122,7 +125,7 @@ const itemListJsonLd = {
           </p>
 
           <ul class="project-grid reveal" style="--i: 2" data-project-list>
-            {projects.map((project) => (
+            {projects.map((project, i) => (
               <li
                 class="project-card"
                 data-project-item
@@ -138,7 +141,8 @@ const itemListJsonLd = {
                         alt={project.imageAlt}
                         width="960"
                         height="600"
-                        loading="lazy"
+                        loading={i < EAGER_IMAGES ? 'eager' : 'lazy'}
+                        fetchpriority={i === 0 ? 'high' : undefined}
                         decoding="async"
                         data-project-img
                       />

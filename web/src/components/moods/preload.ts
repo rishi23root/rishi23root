@@ -7,8 +7,8 @@ import type { MoodSlot } from './types'
  * Runs inline in <head> (serialized with toString, so it must stay
  * self-contained): picks the first mood exactly as HeroMoodShell would —
  * `?mood=<id>` wins, else advance the shuffle bag — and starts its download
- * before React hydrates. Desktop only; the plate is display:none below it.
- * The pick is handed over on window.__heroMoodFirst so React does not
+ * before the plate script runs. Desktop only; the plate is display:none below it.
+ * The pick is handed over on window.__heroMoodFirst so the plate does not
  * advance again.
  */
 function preloadFirstMood(

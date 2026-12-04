@@ -4,7 +4,6 @@ import { rehypeExternalLinks } from './src/lib/rehypeExternalLinks.ts'
 import { rehypePublicImageSize } from './src/lib/rehypePublicImageSize.ts'
 import { rehypeTableLabels } from './src/lib/rehypeTableLabels.ts'
 import mdx from '@astrojs/mdx'
-import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
 import { readdirSync, readFileSync } from 'node:fs'
 import { excalidrawBake } from './scripts/excalidraw-integration.mjs'
@@ -33,10 +32,12 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   server: { host: '0.0.0.0' },
+  // Fetch a same-site page while the pointer is on its link (touchstart on
+  // phones), so the click lands on a cached document.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   integrations: [
     excalidrawBake(),
     mdx(),
-    react(),
     sitemap({
       serialize(item) {
         const { pathname } = new URL(item.url)

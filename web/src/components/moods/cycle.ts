@@ -16,7 +16,7 @@ type CycleState = {
 /**
  * The bag itself. Self-contained on purpose (no references outside its own
  * body): index.astro inlines it with Function#toString so the head script
- * picks the first mood with exactly this code, before React loads.
+ * picks the first mood with exactly this code, before the plate script loads.
  */
 export function createMoodBag(key: string) {
   const freshOrder = (ids: string[], avoidFirst?: string): string[] => {
