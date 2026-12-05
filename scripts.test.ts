@@ -20,12 +20,15 @@ import {
 import { renderToolbox } from './toolbox'
 import {
   absoluteUrl,
+  assertProjectPages,
   assertValidProjects,
   getFeaturedProjects,
   getProjectCategories,
   getOrderedProjects,
   getProjectTags,
   normalizeProjectTags,
+  projectHref,
+  projectJsonLd,
   socialLinks,
   type Project,
 } from './web/src/lib/site'
@@ -401,6 +404,102 @@ async function main() {
     'https://images.unsplash.com/photo-123?w=1200',
   )
 
+  // 7b. projectHref, projectJsonLd (author vs contributor), and assertProjectPages (#162)
+  assert.strictEqual(
+    projectHref({ title: 'ccserver', url: 'https://github.com/rishi23root/ccserver', slug: 'ccserver' }),
+    '/projects/ccserver/',
+  )
+  assert.strictEqual(
+    projectHref({ title: 'FlowForge', url: 'https://flowforge.dev' }),
+    'https://flowforge.dev',
+  )
+
+  const authorLd = projectJsonLd(
+    {
+      title: 'ccserver',
+      url: 'https://github.com/rishi23root/ccserver',
+      repo: 'rishi23root/ccserver',
+      slug: 'ccserver',
+      role: 'Author',
+    },
+    'Telemetry dashboard.',
+  )
+  assert.strictEqual(authorLd[0]['@type'], 'SoftwareSourceCode')
+  assert.strictEqual(authorLd[0].codeRepository, 'https://github.com/rishi23root/ccserver')
+  assert.strictEqual(authorLd[0].sameAs, undefined)
+  assert.ok(authorLd[0].author)
+  assert.strictEqual(authorLd[0].contributor, undefined)
+  assert.strictEqual(authorLd[1]['@type'], 'BreadcrumbList')
+
+  const contributorLd = projectJsonLd(
+    {
+      title: 'Maryam',
+      url: 'https://github.com/saeeddhqan/Maryam',
+      repo: 'saeeddhqan/Maryam',
+      slug: 'maryam',
+      role: 'Contributor: search modules',
+    },
+    'OSINT framework.',
+  )
+  assert.strictEqual(contributorLd[0]['@type'], 'SoftwareSourceCode')
+  assert.strictEqual(contributorLd[0].author, undefined)
+  assert.ok(contributorLd[0].contributor)
+
+  const creativeWorkLd = projectJsonLd(
+    { title: 'FlowForge', url: 'https://flowforge.dev', slug: 'flowforge' },
+    'Browser automation.',
+  )
+  assert.strictEqual(creativeWorkLd[0]['@type'], 'CreativeWork')
+  assert.strictEqual(creativeWorkLd[0].sameAs, 'https://flowforge.dev')
+  assert.strictEqual(creativeWorkLd[0].codeRepository, undefined)
+  assert.strictEqual(creativeWorkLd[0].author, undefined)
+  assert.ok(creativeWorkLd[0].contributor)
+
+  assert.doesNotThrow(() =>
+    assertProjectPages(
+      [
+        { title: 'ccserver', url: 'https://x.test', slug: 'ccserver' },
+        { title: 'Other', url: 'https://y.test' },
+      ],
+      [{ slug: 'ccserver', file: 'content/projects/ccserver.mdx' }],
+    ),
+  )
+  assert.throws(
+    () =>
+      assertProjectPages(
+        [{ title: 'ccserver', url: 'https://x.test', slug: 'ccserver' }],
+        [{ slug: 'ccserver', file: 'content/projects/wrong-name.mdx' }],
+      ),
+    /must match its file name/,
+  )
+  assert.throws(
+    () =>
+      assertProjectPages(
+        [{ title: 'ccserver', url: 'https://x.test', slug: 'ccserver' }],
+        [],
+      ),
+    /has no content\/projects\/ccserver\.mdx/,
+  )
+  assert.throws(
+    () =>
+      assertProjectPages(
+        [{ title: 'Other', url: 'https://y.test' }],
+        [{ slug: 'orphan', file: 'content/projects/orphan.mdx' }],
+      ),
+    /needs exactly one project with that slug/,
+  )
+  assert.throws(
+    () =>
+      assertProjectPages(
+        [
+          { title: 'A', url: 'https://a.test', slug: 'dup' },
+          { title: 'B', url: 'https://b.test', slug: 'dup' },
+        ],
+        [{ slug: 'dup', file: 'content/projects/dup.mdx' }],
+      ),
+    /needs exactly one project with that slug/,
+  )
+
   // 8. socialLinks single source of truth + kbar @ filter
   assert.deepStrictEqual(
     socialLinks.map((s) => ({ id: s.id, label: s.label, meta: s.meta })),
@@ -478,7 +577,7 @@ async function main() {
   // 9. Run web helper tests (ESM modules under web/) via root tsx
   // 10 checks the pages in web/dist, so it only covers them after a build
   const tsxBin = join(__dirname, 'node_modules', '.bin', 'tsx')
-  for (const file of ['web.test.ts', 'dist-meta.test.ts']) {
+  for (const file of ['web.test.ts', 'dist-meta.test.ts', 'dist-pages.test.ts']) {
     execFileSync(tsxBin, [join(__dirname, 'web', 'scripts', file)], {
       stdio: 'inherit',
       cwd: join(__dirname, 'web'),

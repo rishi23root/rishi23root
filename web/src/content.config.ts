@@ -17,8 +17,8 @@ const posts = defineCollection({
     title: z.string().min(1).max(90),
     date: z.coerce.date(),
     slug: z.string().regex(slugPattern, 'slug must be kebab-case'),
-    /** One sentence. Used for meta description, OG, RSS and llms.txt. */
-    summary: z.string().min(1).max(220),
+    /** One sentence (50–170 chars). Used for meta description, OG, RSS and llms.txt. */
+    summary: z.string().min(50).max(170),
     draft: z.boolean().default(false),
     author: z.string().default('Rishabh'),
     /** Set when a published post materially changes. */

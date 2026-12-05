@@ -297,7 +297,7 @@ Across the rest of the site:
 
 **What changed:** the home mood plate is now plain TypeScript, loaded on desktop only, so no React reaches the browser. Most mood images are served as AVIF with a WebP fallback, moods rotate in the order I list them instead of a shuffle bag, the first row of project images loads eagerly, same-site links are prefetched on hover and touch, and Cloudflare caches pages at the edge ([issue #139](https://github.com/rishi23root/rishi23root/issues/139)).
 
-**What got worse:** the load event is 80 to 145 ms later on most pages, and every page I measured except the desktop home is up to about 2 KB heavier from the prefetch script. Without a cache lifetime, prefetching didn't make navigation any faster, and phone taps came out 12 to 32 ms slower.
+**What got worse:** the load event is 80 to 145 ms later on most pages, and every page I measured except the desktop home is up to about 2 KB heavier from the prefetch script (so a plain post now loads three small scripts instead of the two listed above: the rail, the command-palette listener, and the prefetch script). Without a cache lifetime, prefetching didn't make navigation any faster, and phone taps came out 12 to 32 ms slower.
 
 <p class="update-foot">Lab runs on a throttled local preview (150 ms latency, 9 Mbps, 4x CPU), median of 5, not the live site; the click row used a local static server with a 10-minute cache lifetime. Home sizes are compressed bytes on the wire, the image row is file size, and 1 KB is 1,000 bytes, so the stills listed above as ~399.7 KB read as 409 KB. Full tables are in <a href="https://github.com/rishi23root/rishi23root/pull/141">pull request #141</a>.</p>
 
