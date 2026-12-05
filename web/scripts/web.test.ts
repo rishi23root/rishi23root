@@ -12,6 +12,8 @@ import { rehypePublicImageSize } from '../src/lib/rehypePublicImageSize'
 import { score } from '../src/components/command-palette/palette'
 import { advanceMood, createMoodCycle, MOOD_CYCLE_KEY, peekNextMood, showMood } from '../src/components/moods/cycle'
 import { firstMoodPreloadScript } from '../src/components/moods/preload'
+import { computePageTags, resolveRelatedProjects, selectRelatedPosts } from '../src/lib/postsLogic'
+import { projectHref, type Project } from '../src/lib/site'
 import siteContent from '../../content/site.json'
 import { statSync } from 'node:fs'
 import { initSocialsMenu } from '../src/scripts/socials-menu'
@@ -397,6 +399,47 @@ for (const mood of moodSlots) {
   assert.strictEqual(run('?mood=tennis'), 'tennis')
   assert.strictEqual(run(), listed[(listed.indexOf('tennis') + 1) % listed.length])
   home.window.close()
+}
+
+// 17. postsLogic.ts: tag threshold, draft exclusion, Related posts cap (<=3), and unknown project guard (#171)
+{
+  const makePost = (slug: string, date: string, tags: string[], draft = false) => ({
+    id: `${slug}.mdx`,
+    data: { slug, date: new Date(date), draft, tags },
+  })
+  const posts = [
+    makePost('p1', '2026-11-01', ['meta', 'astro', 'solo']),
+    makePost('p2', '2026-11-02', ['meta', 'astro']),
+    makePost('p3', '2026-11-03', ['meta']),
+    makePost('p4', '2026-11-04', ['meta']),
+    makePost('p5', '2026-11-05', ['meta']),
+    makePost('draft-a', '2026-11-06', ['meta', 'solo', 'draft-only'], true),
+    makePost('draft-b', '2026-11-07', ['draft-only'], true),
+  ]
+
+  // Only tags on >= 2 published posts qualify; drafts never count.
+  assert.deepStrictEqual([...computePageTags(posts)].sort(), ['astro', 'meta'])
+
+  // At most 3 published posts sharing tags: most shared tags first, then newest; drafts excluded.
+  assert.deepStrictEqual(
+    selectRelatedPosts(posts[0], posts).map((p) => p.data.slug),
+    ['p2', 'p5', 'p4'],
+  )
+  assert.deepStrictEqual(selectRelatedPosts(makePost('untagged', '2026-11-10', ['none']), posts), [])
+
+  // Named projects resolve to page href when slug exists, else external URL; unknown throws.
+  const projects: Project[] = [
+    { title: 'ccserver', url: 'https://github.com/rishi23root/ccserver', slug: 'ccserver' },
+    { title: 'Manga Recap', url: 'https://github.com/rishi23root/comic-to-video' },
+  ]
+  assert.deepStrictEqual(
+    resolveRelatedProjects('p1', ['ccserver', 'manga-recap', 'ccserver'], projects).map(projectHref),
+    ['/projects/ccserver/', 'https://github.com/rishi23root/comic-to-video'],
+  )
+  assert.throws(
+    () => resolveRelatedProjects('p1', ['does-not-exist'], projects),
+    /names unknown project "does-not-exist"/,
+  )
 }
 
 console.log('web.test.ts: all assertions passed')

@@ -1,5 +1,11 @@
 import { getCollection, type CollectionEntry } from 'astro:content'
 import { getOrderedProjects, type Project } from './site'
+import {
+  computePageTags,
+  projectKey,
+  resolveRelatedProjects,
+  selectRelatedPosts,
+} from './postsLogic'
 
 export type Post = CollectionEntry<'posts'>
 
@@ -35,47 +41,22 @@ export function tagPath(tag: string): string {
   return `/writing/tags/${tag}/`
 }
 
-/** A tag page needs this many published posts; below that it would be a thin page. */
-const MIN_TAG_POSTS = 2
-
 /**
  * Tags that get a page. Only published posts count, so dev and build agree on
  * which chips are links.
  */
 export async function getPageTags(): Promise<Set<string>> {
-  const counts = new Map<string, number>()
-  for (const post of await getPublishedPosts()) {
-    for (const tag of post.data.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
-  }
-  return new Set([...counts].filter(([, count]) => count >= MIN_TAG_POSTS).map(([tag]) => tag))
+  return computePageTags(await getPublishedPosts())
 }
 
 /** Up to 3 other published posts sharing a tag: most shared tags first, then newest. */
 export async function relatedPosts(post: Post): Promise<Post[]> {
-  const shared = (other: Post) => other.data.tags.filter((tag) => post.data.tags.includes(tag)).length
-  return (await getPublishedPosts())
-    .filter((other) => other.id !== post.id && shared(other) > 0)
-    .sort((a, b) => shared(b) - shared(a))
-    .slice(0, 3)
-}
-
-/** A project's `slug`, or its title in kebab-case when it has no page. */
-function projectKey(project: Project): string {
-  return project.slug ?? project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  return selectRelatedPosts(post, await getPublishedPosts())
 }
 
 /** The projects named in a post's `projects` frontmatter. Throws on an unknown name. */
 export function relatedProjects(post: Post): Project[] {
-  const projects = getOrderedProjects()
-  return [...new Set(post.data.projects)].map((name) => {
-    const project = projects.find((candidate) => projectKey(candidate) === name)
-    if (!project) {
-      throw new Error(
-        `Post "${post.data.slug}" names unknown project "${name}". Known: ${projects.map(projectKey).join(', ')}`,
-      )
-    }
-    return project
-  })
+  return resolveRelatedProjects(post.data.slug, post.data.projects, getOrderedProjects())
 }
 
 /** Published posts that name this project in their `projects` frontmatter, newest first. */
