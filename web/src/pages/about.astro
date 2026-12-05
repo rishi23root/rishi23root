@@ -58,7 +58,7 @@ const jsonLd = [
                 <a href={projectHref(project)} {...externalLinkAttrs(projectHref(project))}>
                   {project.title}
                 </a>
-                : {project.blurb}.{project.role ? ` Role: ${project.role}.` : ''}
+                : {project.blurb}{project.role ? ` (${project.role})` : ''}.
               </li>
             ))
           }
