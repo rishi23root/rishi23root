@@ -17,6 +17,7 @@ type SiteProject = {
   url: string
   order?: number
   repo?: string
+  role?: string
   featured?: boolean
   tags?: string[]
 }
@@ -32,8 +33,10 @@ const featuredProjects = [...((site.projects ?? []) as SiteProject[])]
   )
 
 const opensourceBlurbs: Record<string, string> = {}
+const opensourceRoles: Record<string, string> = {}
 for (const project of featuredProjects) {
   if (project.blurb) opensourceBlurbs[project.repo] = project.blurb
+  if (project.role) opensourceRoles[project.repo] = project.role
 }
 
 /** Curated featured repos (Innei-style Featured Work), derived from site.projects. */
@@ -41,6 +44,8 @@ export const opensource = {
   active: featuredProjects.map((p) => p.repo),
   /** Short value props; fall back to GitHub description when missing. */
   blurbs: opensourceBlurbs,
+  /** Authorship / contribution line, keyed by repo. */
+  roles: opensourceRoles,
 }
 
 /** Centered Innei-style motto lines (「 samp 」). */

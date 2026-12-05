@@ -1,4 +1,11 @@
 import { getCollection, type CollectionEntry } from 'astro:content'
+import { getOrderedProjects, type Project } from './site'
+import {
+  computePageTags,
+  projectKey,
+  resolveRelatedProjects,
+  selectRelatedPosts,
+} from './postsLogic'
 
 export type Post = CollectionEntry<'posts'>
 
@@ -28,6 +35,34 @@ export function getRenderablePosts(): Promise<Post[]> {
 
 export function postPath(slug: string): string {
   return `/writing/${slug}/`
+}
+
+export function tagPath(tag: string): string {
+  return `/writing/tags/${tag}/`
+}
+
+/**
+ * Tags that get a page. Only published posts count, so dev and build agree on
+ * which chips are links.
+ */
+export async function getPageTags(): Promise<Set<string>> {
+  return computePageTags(await getPublishedPosts())
+}
+
+/** Up to 3 other published posts sharing a tag: most shared tags first, then newest. */
+export async function relatedPosts(post: Post): Promise<Post[]> {
+  return selectRelatedPosts(post, await getPublishedPosts())
+}
+
+/** The projects named in a post's `projects` frontmatter. Throws on an unknown name. */
+export function relatedProjects(post: Post): Project[] {
+  return resolveRelatedProjects(post.data.slug, post.data.projects, getOrderedProjects())
+}
+
+/** Published posts that name this project in their `projects` frontmatter, newest first. */
+export async function projectWriteUps(project: Project): Promise<Post[]> {
+  const key = projectKey(project)
+  return (await getPublishedPosts()).filter((post) => post.data.projects.includes(key))
 }
 
 /** YYYY-MM-DD */

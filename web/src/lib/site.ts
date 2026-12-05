@@ -17,8 +17,174 @@ export type Project = {
   url: string
   order?: number
   repo?: string
+  role?: string
+  /** Set when the project has a page: `content/projects/<slug>.mdx`. */
+  slug?: string
   featured?: boolean
+  /** Top-level filter groups; ids from `PROJECT_CATEGORIES`. */
+  categories?: string[]
+  /** Detailed tags, shown on the card and matched by search. */
   tags?: string[]
+  /** Site path to a WebP screenshot in `web/public/projects/` (60 KB max). */
+  image?: string
+  /** Required when `image` is set. */
+  imageAlt?: string
+}
+
+/** The fixed set of top-level filters on `/projects/`, in display order. */
+export const PROJECT_CATEGORIES = [
+  {
+    id: 'products',
+    label: 'Products',
+    intro: 'SaaS products and independent software I build and run.',
+    description:
+      'SaaS products and independent software built and run by Rishabh (rishi23root), with links to live sites and repositories.',
+  },
+  {
+    id: 'client',
+    label: 'Client work',
+    intro: 'Web apps, mobile builds, and engineering engagements delivered for clients.',
+    description:
+      'Client web apps, mobile builds, and engineering engagements delivered by Rishabh (rishi23root).',
+  },
+  {
+    id: 'open-source',
+    label: 'Open source',
+    intro: 'Open-source tools, libraries, and contributions I author or maintain.',
+    description:
+      'Open-source tools, libraries, and contributions maintained or authored by Rishabh (rishi23root).',
+  },
+  {
+    id: 'tools',
+    label: 'Tools & extensions',
+    intro: 'Developer tools, browser extensions, and small utilities.',
+    description:
+      'Developer tools, browser extensions, and small utilities built by Rishabh (rishi23root).',
+  },
+] as const
+
+export type ProjectCategoryId = (typeof PROJECT_CATEGORIES)[number]['id']
+
+export function projectCategoryPath(id: ProjectCategoryId): string {
+  return `/projects/type/${id}/`
+}
+
+const categoryIds = new Set<string>(PROJECT_CATEGORIES.map(({ id }) => id))
+
+/**
+ * Throws on a project the `/projects/` page can't render honestly: an unknown
+ * category, no category, or an image without alt text or outside /projects/.
+ */
+export function assertValidProjects(projects: Project[]): void {
+  for (const project of projects) {
+    if (!project.categories?.length) {
+      throw new Error(`Project "${project.title}" needs at least one category`)
+    }
+    for (const id of project.categories) {
+      if (!categoryIds.has(id)) {
+        throw new Error(`Project "${project.title}" has unknown category "${id}"`)
+      }
+    }
+    if (project.image) {
+      if (!/^\/projects\/[a-z0-9-]+\.webp$/.test(project.image)) {
+        throw new Error(`Project "${project.title}" image must be /projects/<name>.webp`)
+      }
+      if (!project.imageAlt?.trim()) {
+        throw new Error(`Project "${project.title}" image needs imageAlt`)
+      }
+    }
+  }
+}
+
+export function projectPath(slug: string): string {
+  return `/projects/${slug}/`
+}
+
+/** Where a project's card or row links: its own page when it has one. */
+export function projectHref(project: Project): string {
+  return project.slug ? projectPath(project.slug) : project.url
+}
+
+/**
+ * Throws unless every project `slug` has exactly one page file of that name and
+ * every page file is claimed by a project, so no card links to a missing page.
+ */
+export function assertProjectPages(
+  projects: Project[],
+  pages: { slug: string; file: string }[],
+): void {
+  const slugs = projects.flatMap((project) => (project.slug ? [project.slug] : []))
+  for (const { slug, file } of pages) {
+    if (file.split('/').pop()!.replace(/\.mdx$/, '') !== slug) {
+      throw new Error(`Project page slug "${slug}" must match its file name (${file})`)
+    }
+    if (slugs.filter((s) => s === slug).length !== 1) {
+      throw new Error(`Project page "${slug}" needs exactly one project with that slug in site.json`)
+    }
+  }
+  for (const slug of slugs) {
+    if (!pages.some((page) => page.slug === slug)) {
+      throw new Error(`Project slug "${slug}" has no content/projects/${slug}.mdx`)
+    }
+  }
+}
+
+/**
+ * JSON-LD for a project page. A public repo is `SoftwareSourceCode`, anything
+ * else `CreativeWork`. Only the "Author" role claims `author`.
+ */
+export function projectJsonLd(project: Project, description: string): Record<string, unknown>[] {
+  const url = absoluteUrl(projectPath(project.slug!))
+  const person = { '@type': 'Person', '@id': `${site.siteUrl}/#person`, name: site.name, url: site.siteUrl }
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': project.repo ? 'SoftwareSourceCode' : 'CreativeWork',
+      name: project.title,
+      description,
+      url,
+      mainEntityOfPage: url,
+      ...(project.repo
+        ? { codeRepository: `https://github.com/${project.repo}` }
+        : { sameAs: project.url }),
+      ...(project.role === 'Author' ? { author: person } : { contributor: person }),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: site.siteUrl },
+        { '@type': 'ListItem', position: 2, name: 'Projects', item: absoluteUrl('/projects/') },
+        { '@type': 'ListItem', position: 3, name: project.title, item: url },
+      ],
+    },
+  ]
+}
+
+/** Every category with its project count, in `PROJECT_CATEGORIES` order; empty ones dropped. */
+export function getProjectCategories(
+  projects: Project[],
+): { id: ProjectCategoryId; label: string; count: number }[] {
+  return PROJECT_CATEGORIES.map(({ id, label }) => ({
+    id,
+    label,
+    count: projects.filter((project) => project.categories?.includes(id)).length,
+  })).filter(({ count }) => count > 0)
+}
+
+/** Short host label for a project link: `github.com/owner/repo` or `example.com`. */
+export function projectHostLabel(url: string): string {
+  try {
+    const { hostname, pathname } = new URL(url)
+    const host = hostname.replace(/^www\./, '')
+    if (host === 'github.com') {
+      const path = pathname.replace(/\/+$/, '').split('/').filter(Boolean).slice(0, 2).join('/')
+      return path ? `github.com/${path}` : host
+    }
+    return host
+  } catch {
+    return url
+  }
 }
 
 /** Normalize a project's tags (trimmed, lowercase, deduplicated). */
@@ -147,3 +313,22 @@ export const socialLinks: SocialLink[] = [
       'M12 2C7.58 2 4 2.9 4 4.5v3c0 1.6 3.58 2.5 8 2.5s8-.9 8-2.5v-3C20 2.9 16.42 2 12 2zm0 1.5c3.87 0 6.5.7 6.5 1.5S15.87 6.5 12 6.5 5.5 5.8 5.5 5 8.13 3.5 12 3.5zM4 9v3c0 1.6 3.58 2.5 8 2.5s8-.9 8-2.5V9c-1.3.9-4.2 1.5-8 1.5S5.3 9.9 4 9zm0 5v3c0 1.6 3.58 2.5 8 2.5s8-.9 8-2.5v-3c-1.3.9-4.2 1.5-8 1.5S5.3 14.9 4 14zm0 5v.5C4 21.1 7.58 22 12 22s8-.9 8-2.5V19c-1.3.9-4.2 1.5-8 1.5S5.3 19.9 4 19z',
   },
 ]
+
+/** The one `Person` node: home and `/about/` emit it, `/about/` is its `ProfilePage`. */
+export function personJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': `${site.siteUrl}/#person`,
+    name: site.name,
+    alternateName: site.github.name,
+    url: site.siteUrl,
+    email: site.contact.email,
+    description: site.fullDescription,
+    jobTitle: site.jobTitle,
+    knowsAbout: site.knowsAbout,
+    // Avatar for schema only — never rendered as an on-page <img>.
+    image: githubAvatarUrl(320),
+    sameAs: socialLinks.filter((link) => link.id !== 'email').map((link) => link.href),
+  }
+}

@@ -1,5 +1,6 @@
 import assert from 'assert'
 import { execFileSync } from 'child_process'
+import { statSync } from 'fs'
 import { join } from 'path'
 import { opensource } from './config'
 import {
@@ -19,10 +20,15 @@ import {
 import { renderToolbox } from './toolbox'
 import {
   absoluteUrl,
+  assertProjectPages,
+  assertValidProjects,
   getFeaturedProjects,
+  getProjectCategories,
   getOrderedProjects,
   getProjectTags,
   normalizeProjectTags,
+  projectHref,
+  projectJsonLd,
   socialLinks,
   type Project,
 } from './web/src/lib/site'
@@ -32,16 +38,18 @@ import type { CommandAction } from './web/src/components/command-palette/types'
 async function main() {
   // 1. config.ts derives opensource from unified projects[]
   assert.deepStrictEqual(opensource.active, [
+    'rishi23root/comic-to-video',
+    'rishi23root/ccserver',
     'saeeddhqan/Maryam',
-    'EpicGames/PixelStreamingInfrastructure',
-    'rishi23root/opencv_wrap',
-    'rishi23root/pyblink',
+    'rishi23root/ads_platform',
     'rishi23root/resume-editor',
-    'rishi23root/selenium-automations',
+    'rishi23root/pyblink',
+    'rishi23root/opencv_wrap',
+    'rishi23root/resume-curator',
   ])
   assert.strictEqual(
-    opensource.blurbs['EpicGames/PixelStreamingInfrastructure'],
-    'Unreal Pixel Streaming servers and frontend',
+    opensource.blurbs['saeeddhqan/Maryam'],
+    'Open-source OSINT framework',
   )
 
   // 2. index.ts escaping, zero-star omission, and liked formatting
@@ -307,12 +315,21 @@ async function main() {
   assert.deepStrictEqual(
     getOrderedProjects().map((p) => p.title),
     [
+      'FlowForge',
+      'Manga Recap',
+      'MetaIntel.AI',
+      'ccserver',
       'Maryam',
-      'Pixel Streaming Infrastructure',
-      'opencv_wrap',
-      'pyblink',
+      'Bidding Karo',
+      'Ads Platform',
+      'Social Kings',
       'resume-editor',
-      'selenium-automations',
+      'pyblink',
+      'opencv_wrap',
+      'resume-curator',
+      'GoodPuff',
+      'Trikala Architects',
+      'Event Management',
     ],
   )
 
@@ -320,7 +337,39 @@ async function main() {
     getFeaturedProjects(sampleProjects).map((p) => p.title),
     ['Zero', 'Hundred', 'Thousand', 'Unordered'],
   )
-  assert.strictEqual(getFeaturedProjects().length, 6)
+  assert.strictEqual(getFeaturedProjects().length, 12)
+
+  // Every site project has a known category; images are small, local WebP with alt text.
+  assert.doesNotThrow(() => assertValidProjects(getOrderedProjects()))
+  assert.throws(
+    () => assertValidProjects([{ title: 'X', url: 'https://x.test', categories: ['nope'] }]),
+    /unknown category/,
+  )
+  assert.throws(
+    () => assertValidProjects([{ title: 'X', url: 'https://x.test', categories: [] }]),
+    /at least one category/,
+  )
+  assert.throws(
+    () =>
+      assertValidProjects([
+        { title: 'X', url: 'https://x.test', categories: ['tools'], image: '/projects/x.webp' },
+      ]),
+    /needs imageAlt/,
+  )
+  for (const project of getOrderedProjects()) {
+    if (!project.image) continue
+    const bytes = statSync(join(__dirname, 'web', 'public', project.image)).size
+    assert.ok(bytes <= 60 * 1024, `${project.image} is ${bytes} bytes (max 61440)`)
+  }
+  assert.deepStrictEqual(
+    getProjectCategories(getOrderedProjects()).map(({ id, count }) => [id, count]),
+    [
+      ['products', 3],
+      ['client', 6],
+      ['open-source', 9],
+      ['tools', 4],
+    ],
+  )
 
   assert.deepStrictEqual(getProjectTags(sampleProjects), [
     { tag: 'python', count: 2 },
@@ -353,6 +402,102 @@ async function main() {
   assert.strictEqual(
     absoluteUrl('https://images.unsplash.com/photo-123?w=1200'),
     'https://images.unsplash.com/photo-123?w=1200',
+  )
+
+  // 7b. projectHref, projectJsonLd (author vs contributor), and assertProjectPages (#162)
+  assert.strictEqual(
+    projectHref({ title: 'ccserver', url: 'https://github.com/rishi23root/ccserver', slug: 'ccserver' }),
+    '/projects/ccserver/',
+  )
+  assert.strictEqual(
+    projectHref({ title: 'FlowForge', url: 'https://flowforge.dev' }),
+    'https://flowforge.dev',
+  )
+
+  const authorLd = projectJsonLd(
+    {
+      title: 'ccserver',
+      url: 'https://github.com/rishi23root/ccserver',
+      repo: 'rishi23root/ccserver',
+      slug: 'ccserver',
+      role: 'Author',
+    },
+    'Telemetry dashboard.',
+  )
+  assert.strictEqual(authorLd[0]['@type'], 'SoftwareSourceCode')
+  assert.strictEqual(authorLd[0].codeRepository, 'https://github.com/rishi23root/ccserver')
+  assert.strictEqual(authorLd[0].sameAs, undefined)
+  assert.ok(authorLd[0].author)
+  assert.strictEqual(authorLd[0].contributor, undefined)
+  assert.strictEqual(authorLd[1]['@type'], 'BreadcrumbList')
+
+  const contributorLd = projectJsonLd(
+    {
+      title: 'Maryam',
+      url: 'https://github.com/saeeddhqan/Maryam',
+      repo: 'saeeddhqan/Maryam',
+      slug: 'maryam',
+      role: 'Contributor: search modules',
+    },
+    'OSINT framework.',
+  )
+  assert.strictEqual(contributorLd[0]['@type'], 'SoftwareSourceCode')
+  assert.strictEqual(contributorLd[0].author, undefined)
+  assert.ok(contributorLd[0].contributor)
+
+  const creativeWorkLd = projectJsonLd(
+    { title: 'FlowForge', url: 'https://flowforge.dev', slug: 'flowforge' },
+    'Browser automation.',
+  )
+  assert.strictEqual(creativeWorkLd[0]['@type'], 'CreativeWork')
+  assert.strictEqual(creativeWorkLd[0].sameAs, 'https://flowforge.dev')
+  assert.strictEqual(creativeWorkLd[0].codeRepository, undefined)
+  assert.strictEqual(creativeWorkLd[0].author, undefined)
+  assert.ok(creativeWorkLd[0].contributor)
+
+  assert.doesNotThrow(() =>
+    assertProjectPages(
+      [
+        { title: 'ccserver', url: 'https://x.test', slug: 'ccserver' },
+        { title: 'Other', url: 'https://y.test' },
+      ],
+      [{ slug: 'ccserver', file: 'content/projects/ccserver.mdx' }],
+    ),
+  )
+  assert.throws(
+    () =>
+      assertProjectPages(
+        [{ title: 'ccserver', url: 'https://x.test', slug: 'ccserver' }],
+        [{ slug: 'ccserver', file: 'content/projects/wrong-name.mdx' }],
+      ),
+    /must match its file name/,
+  )
+  assert.throws(
+    () =>
+      assertProjectPages(
+        [{ title: 'ccserver', url: 'https://x.test', slug: 'ccserver' }],
+        [],
+      ),
+    /has no content\/projects\/ccserver\.mdx/,
+  )
+  assert.throws(
+    () =>
+      assertProjectPages(
+        [{ title: 'Other', url: 'https://y.test' }],
+        [{ slug: 'orphan', file: 'content/projects/orphan.mdx' }],
+      ),
+    /needs exactly one project with that slug/,
+  )
+  assert.throws(
+    () =>
+      assertProjectPages(
+        [
+          { title: 'A', url: 'https://a.test', slug: 'dup' },
+          { title: 'B', url: 'https://b.test', slug: 'dup' },
+        ],
+        [{ slug: 'dup', file: 'content/projects/dup.mdx' }],
+      ),
+    /needs exactly one project with that slug/,
   )
 
   // 8. socialLinks single source of truth + kbar @ filter
@@ -430,11 +575,14 @@ async function main() {
   )
 
   // 9. Run web helper tests (ESM modules under web/) via root tsx
+  // 10 checks the pages in web/dist, so it only covers them after a build
   const tsxBin = join(__dirname, 'node_modules', '.bin', 'tsx')
-  execFileSync(tsxBin, [join(__dirname, 'web', 'scripts', 'web.test.ts')], {
-    stdio: 'inherit',
-    cwd: join(__dirname, 'web'),
-  })
+  for (const file of ['web.test.ts', 'dist-meta.test.ts', 'dist-pages.test.ts']) {
+    execFileSync(tsxBin, [join(__dirname, 'web', 'scripts', file)], {
+      stdio: 'inherit',
+      cwd: join(__dirname, 'web'),
+    })
+  }
 
   console.log('scripts.test.ts: all assertions passed')
 }

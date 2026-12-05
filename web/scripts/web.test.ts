@@ -10,7 +10,12 @@ import { externalLinkAttrs, isExternalHref } from '../src/lib/links'
 import { rehypeExternalLinks } from '../src/lib/rehypeExternalLinks'
 import { rehypePublicImageSize } from '../src/lib/rehypePublicImageSize'
 import { score } from '../src/components/command-palette/palette'
-import { createMoodBag } from '../src/components/moods/cycle'
+import { advanceMood, createMoodCycle, MOOD_CYCLE_KEY, peekNextMood, showMood } from '../src/components/moods/cycle'
+import { firstMoodPreloadScript } from '../src/components/moods/preload'
+import { computePageTags, resolveRelatedProjects, selectRelatedPosts } from '../src/lib/postsLogic'
+import { projectHref, type Project } from '../src/lib/site'
+import siteContent from '../../content/site.json'
+import { statSync } from 'node:fs'
 import { initSocialsMenu } from '../src/scripts/socials-menu'
 
 // 7. safeJson escapes `<` against </script> breakout and handles undefined
@@ -133,15 +138,32 @@ assert.ok(score(longTitle, 'target') > 50)
 assert.strictEqual(score('writing', 'wtg'), 20)
 assert.strictEqual(score('home', 'zzz'), 0)
 
-// 12. cycle.ts createMoodBag visits all items and obeys avoidFirst on wrap-around
-const bag = createMoodBag('test-bag')
+// 12. cycle.ts: listed order, wrap, resume (current and old shuffled state), removed mood
+const stored = new Map<string, string>()
+const storage = {
+  getItem: (k: string) => stored.get(k) ?? null,
+  setItem: (k: string, v: string) => void stored.set(k, v),
+}
+Object.assign(globalThis, { window: { localStorage: storage } })
+const cycle = createMoodCycle('test-cycle')
 const ids = ['a', 'b', 'c']
-const first = bag.advance(ids, null)
-assert.strictEqual(first.index, 0)
-assert.ok(bag.sameSet(first.order, ids))
-const wrapped = bag.advance(ids, { order: ids, index: 2 })
-assert.strictEqual(wrapped.index, 0)
-assert.notStrictEqual(wrapped.order[0], 'c')
+const load = (list = ids) => cycle.advance(list, cycle.read())
+assert.deepStrictEqual([load(), load(), load(), load()], ['a', 'b', 'c', 'a'])
+stored.set('test-cycle', JSON.stringify({ order: ['c', 'a', 'b'], index: 1 }))
+assert.strictEqual(load(), 'b', 'old shuffled state resumes at the listed successor')
+assert.strictEqual(load(['a', 'c']), 'a', 'saved mood no longer listed: start from the first')
+stored.set('test-cycle', 'not json')
+assert.strictEqual(load(), 'a')
+
+// 12b. the plate's side: Next walks from the mood on screen, and the peek matches it
+const slots = ids.map((id) => ({ id }))
+showMood('b')
+for (const expected of ['c', 'a', 'b']) {
+  assert.strictEqual(peekNextMood(slots), expected)
+  stored.clear() // another tab's writes do not move this page's place
+  assert.strictEqual(advanceMood(slots), expected)
+}
+Reflect.deleteProperty(globalThis, 'window')
 
 // 13. socials-menu.ts DOM state machine (pin, null-relatedTarget focusout, panel mousedown, Escape)
 const require = createRequire(import.meta.url)
@@ -326,5 +348,98 @@ assert.deepStrictEqual(linksTree.children[8].attributes, [
   { type: 'mdxJsxAttribute', name: 'target', value: '_self' },
 ])
 assert.strictEqual(linksTree.children[9].attributes?.length, 1)
+
+// 14. mood stills: each AVIF keeps its WebP fallback and is at least 30% smaller
+const publicSize = (src: string) => statSync(new URL(`../public${src}`, import.meta.url)).size
+const moodSlots: { id: string; src: string; avif?: string }[] = siteContent.moods
+assert.ok(moodSlots.some((m) => m.avif))
+for (const mood of moodSlots) {
+  assert.match(mood.src, /\.webp$/)
+  if (!mood.avif) continue
+  assert.match(mood.avif, /\.avif$/)
+  assert.ok(publicSize(mood.avif) <= publicSize(mood.src) * 0.7, `${mood.id}: AVIF not 30% smaller`)
+}
+
+/** tsx wraps nested functions in `__name` (esbuild keepNames); the Astro build does not. */
+const headScript = (slots: Parameters<typeof firstMoodPreloadScript>[0]) =>
+  `var __name = (fn) => fn;${firstMoodPreloadScript(slots)}`
+
+// 15. preload.ts: the head preload asks for the AVIF when there is one, else the WebP
+for (const mood of moodSlots) {
+  const page = new JSDOM('<!doctype html><head></head>', { url: `https://example.com/?mood=${mood.id}` })
+  const win = page.window
+  new Function('window', 'document', headScript(moodSlots))(
+    { matchMedia: () => ({ matches: true }), location: win.location, localStorage: win.localStorage },
+    win.document,
+  )
+  const links = win.document.head.querySelectorAll('link[rel="preload"]')
+  assert.strictEqual(links.length, 1)
+  assert.strictEqual(links[0].getAttribute('href'), mood.avif ?? mood.src)
+  assert.strictEqual(links[0].getAttribute('type'), mood.avif ? 'image/avif' : 'image/webp')
+  win.close()
+}
+
+// 16. preload.ts: seven loads follow site.json order, the eighth wraps; `?mood=` is remembered
+{
+  const home = new JSDOM('<!doctype html><head></head>', { url: 'https://example.com/' })
+  const run = (search = '') => {
+    const win: { __heroMoodFirst?: string } & Record<string, unknown> = {
+      matchMedia: () => ({ matches: true }),
+      location: { search },
+      localStorage: home.window.localStorage,
+    }
+    new Function('window', 'document', headScript(moodSlots))(win, home.window.document)
+    return win.__heroMoodFirst
+  }
+  const listed = moodSlots.map((m) => m.id)
+  assert.deepStrictEqual(Array.from({ length: 8 }, () => run()), [...listed, listed[0]])
+  home.window.localStorage.setItem(MOOD_CYCLE_KEY, JSON.stringify({ order: [...listed].reverse(), index: 2 }))
+  const saw = [...listed].reverse()[2]
+  assert.strictEqual(run(), listed[(listed.indexOf(saw) + 1) % listed.length])
+  assert.strictEqual(run('?mood=tennis'), 'tennis')
+  assert.strictEqual(run(), listed[(listed.indexOf('tennis') + 1) % listed.length])
+  home.window.close()
+}
+
+// 17. postsLogic.ts: tag threshold, draft exclusion, Related posts cap (<=3), and unknown project guard (#171)
+{
+  const makePost = (slug: string, date: string, tags: string[], draft = false) => ({
+    id: `${slug}.mdx`,
+    data: { slug, date: new Date(date), draft, tags },
+  })
+  const posts = [
+    makePost('p1', '2026-11-01', ['meta', 'astro', 'solo']),
+    makePost('p2', '2026-11-02', ['meta', 'astro']),
+    makePost('p3', '2026-11-03', ['meta']),
+    makePost('p4', '2026-11-04', ['meta']),
+    makePost('p5', '2026-11-05', ['meta']),
+    makePost('draft-a', '2026-11-06', ['meta', 'solo', 'draft-only'], true),
+    makePost('draft-b', '2026-11-07', ['draft-only'], true),
+  ]
+
+  // Only tags on >= 2 published posts qualify; drafts never count.
+  assert.deepStrictEqual([...computePageTags(posts)].sort(), ['astro', 'meta'])
+
+  // At most 3 published posts sharing tags: most shared tags first, then newest; drafts excluded.
+  assert.deepStrictEqual(
+    selectRelatedPosts(posts[0], posts).map((p) => p.data.slug),
+    ['p2', 'p5', 'p4'],
+  )
+  assert.deepStrictEqual(selectRelatedPosts(makePost('untagged', '2026-11-10', ['none']), posts), [])
+
+  // Named projects resolve to page href when slug exists, else external URL; unknown throws.
+  const projects: Project[] = [
+    { title: 'ccserver', url: 'https://github.com/rishi23root/ccserver', slug: 'ccserver' },
+    { title: 'Manga Recap', url: 'https://github.com/rishi23root/comic-to-video' },
+  ]
+  assert.deepStrictEqual(
+    resolveRelatedProjects('p1', ['ccserver', 'manga-recap', 'ccserver'], projects).map(projectHref),
+    ['/projects/ccserver/', 'https://github.com/rishi23root/comic-to-video'],
+  )
+  assert.throws(
+    () => resolveRelatedProjects('p1', ['does-not-exist'], projects),
+    /names unknown project "does-not-exist"/,
+  )
+}
 
 console.log('web.test.ts: all assertions passed')

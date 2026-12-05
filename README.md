@@ -7,7 +7,7 @@ $ echo $STACK
 TypeScript · Python · Node.js · React · React Native
 
 $ stats
-2.2k commits · 228 PRs · 159 issues
+2.2k commits · 225 PRs · 186 issues
 ```
 
 <p align="center">
@@ -16,12 +16,14 @@ $ stats
 
 ### Featured Work
 
-- **[saeeddhqan/Maryam](https://github.com/saeeddhqan/Maryam)** — Open-source OSINT framework ★1234
-- **[EpicGames/PixelStreamingInfrastructure](https://github.com/EpicGames/PixelStreamingInfrastructure)** — Unreal Pixel Streaming servers and frontend ★567
-- **[rishi23root/opencv_wrap](https://github.com/rishi23root/opencv_wrap)** — Thin OpenCV wrappers for everyday CV scripts ★4
-- **[rishi23root/pyblink](https://github.com/rishi23root/pyblink)** — Blink-counter automation to ease eye strain ★4
-- **[rishi23root/resume-editor](https://github.com/rishi23root/resume-editor)** — Web app for crafting professional resumes fast ★3
-- **[rishi23root/selenium-automations](https://github.com/rishi23root/selenium-automations)** — Selenium scripts for repetitive browser workflows ★2
+- **[rishi23root/comic-to-video](https://github.com/rishi23root/comic-to-video)** — _Author_ · Turns a manga volume into a narrated recap video
+- **[rishi23root/ccserver](https://github.com/rishi23root/ccserver)** — _Author_ · Zero-poll telemetry dashboard for self-hosted AI coding workstations
+- **[saeeddhqan/Maryam](https://github.com/saeeddhqan/Maryam)** — _Contributor: SepiaSearch and Creative Commons search modules, Instagram module rework, DuckDuckGo fix_ · Open-source OSINT framework ★1235
+- **[rishi23root/ads_platform](https://github.com/rishi23root/ads_platform)** — _Author_ · Campaign, notification and redirect platform for browser extensions
+- **[rishi23root/resume-editor](https://github.com/rishi23root/resume-editor)** — _Author_ · Web app for crafting professional resumes fast ★3
+- **[rishi23root/pyblink](https://github.com/rishi23root/pyblink)** — _Author_ · Blink-counter automation to ease eye strain ★4
+- **[rishi23root/opencv_wrap](https://github.com/rishi23root/opencv_wrap)** — _Author_ · Thin OpenCV wrappers for everyday CV scripts ★4
+- **[rishi23root/resume-curator](https://github.com/rishi23root/resume-curator)** — _Author_ · Python tool for building LaTeX resume templates ★1
 
 ### Writing
 
@@ -31,14 +33,14 @@ $ stats
 
 ### Recently liked
 
-- [agentvivekkumar/dontbemichael](https://github.com/agentvivekkumar/dontbemichael) — A local multi-agent harness that works with your existing Claude Code, Codex subscriptions, allows…
+- [EpicGames/PixelStreamingInfrastructure](https://github.com/EpicGames/PixelStreamingInfrastructure) — The official Pixel Streaming servers and frontend.
+- [agentvivekkumar/dontbemichael](https://github.com/agentvivekkumar/dontbemichael) — A local multi-agent harness that works with your existing Claude Code subscription, allows you to…
 - [OpenCut-app/OpenCut](https://github.com/OpenCut-app/OpenCut) — The open-source CapCut alternative
 - [DeusData/codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) — Local code intelligence for developers and AI agents. Connect code, docs and infrastructure in a…
 - [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) — Agent skills that give coding agents taste: art direction, reference images and a browser check…
 - [mattpocock/skills](https://github.com/mattpocock/skills) — Skills for Real Engineers. Straight from my .agents directory.
 - [dgr8akki/nano-ffmpeg](https://github.com/dgr8akki/nano-ffmpeg) — nano-ffmpeg wraps the full power of ffmpeg in a beautiful, keyboard-driven terminal dashboard. No…
 - [lobehub/lobehub](https://github.com/lobehub/lobehub) — 🤯 LobeHub - Super-Agents on Your Team. Add super-agents to the chats your team already uses.They…
-- [craigsdennis/personal-readme-agent](https://github.com/craigsdennis/personal-readme-agent) — Agent that maintains personal READMEs
 
 ### Toolbox
 

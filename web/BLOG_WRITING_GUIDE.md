@@ -50,11 +50,12 @@ Use the names as the `##` headings, in this order. A short qualifier after a col
 | `title` | yes | 1-90 chars |
 | `date` | yes | `YYYY-MM-DD`, the publish date |
 | `slug` | yes | kebab-case, **must equal the file name** (the build fails otherwise) |
-| `summary` | yes | One sentence, ≤ 220 chars. Used for meta description, OG/Twitter, RSS, `llms.txt` and the README |
+| `summary` | yes | One sentence, 50–170 chars. Used for meta description, OG/Twitter, RSS, `llms.txt` and the README |
 | `draft` | no | `true` hides the post from the build, RSS, sitemap, `llms.txt` and the README. In `npm run dev:web`, drafts appear on the home page and `/writing/` (marked `Draft`) and render at their URL, while staying hidden from the command palette, RSS, sitemap, `llms.txt` and README |
 | `author` | no | Defaults to `Rishabh` |
 | `updated` | no | Set it when a published post materially changes (adds `dateModified`) |
-| `tags` | no | 1-4 short lowercase tags |
+| `tags` | no | 1-4 short kebab-case tags. Reuse an existing one before inventing a near-duplicate (`agents`, not `ai-agents`; `workflow`, not `developer-workflow`). A tag gets a page at `/writing/tags/<tag>/` once 2 published posts carry it; until then its chip is plain text |
+| `projects` | no | Projects to list under "Related", e.g. `[ccserver]`: a project's `slug` in `content/site.json`, or its title in kebab-case when it has none (`manga-recap`). Links to the project page when there is one, else to the project's URL. Only name a project the post is about; an unknown name fails the build |
 | `primaryKeyword` / `secondaryKeywords` | no | The phrase someone would actually search for. Don't stuff keywords |
 | `seoTitle` | no | Overrides `<title>` only. Keep the H1 human |
 | `cover` / `image` | no | Cover under the header / OG image. Falls back to cover, then `/og-default.png` |
@@ -75,6 +76,8 @@ Use `<Callout>` in MDX. It's available without an import:
 - `<Callout tone="warning">`: data loss, security or cost gotchas.
 
 Use at most two or three per post. If everything is a callout, nothing is.
+
+For something added after a post was published, use `<Update date="5 December 2026">…</Update>` (no import) instead of rewriting the original text, and set `updated` in the frontmatter.
 
 ## 7. Guardrails (never publish)
 

@@ -32,15 +32,18 @@ const moods = (site.moods ?? []).filter((m) => Boolean(m.src))
             <li style={`--i: ${i}`}>
               <a class="mood-index-link" href={`/?mood=${mood.id}`}>
                 <div class="mood-index-frame mood-inset">
-                  <img
-                    class="mood-index-img"
-                    src={mood.src}
-                    alt={mood.alt || mood.label || mood.id}
-                    loading="lazy"
-                    decoding="async"
-                    width="720"
-                    height="1280"
-                  />
+                  <picture style="display: contents">
+                    {mood.avif && <source type="image/avif" srcset={mood.avif} />}
+                    <img
+                      class="mood-index-img"
+                      src={mood.src}
+                      alt={mood.alt || mood.label || mood.id}
+                      loading="lazy"
+                      decoding="async"
+                      width="720"
+                      height="1280"
+                    />
+                  </picture>
                 </div>
                 <span class="mood-index-id">{mood.label || mood.id}</span>
               </a>
