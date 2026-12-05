@@ -23,7 +23,13 @@ const posts = defineCollection({
     author: z.string().default('Rishabh'),
     /** Set when a published post materially changes. */
     updated: z.coerce.date().optional(),
-    tags: z.array(z.string()).default([]),
+    /** Kebab-case, since a tag is a URL: `/writing/tags/<tag>/`. Repeats are dropped. */
+    tags: z
+      .array(z.string().max(40).regex(slugPattern, 'tags must be kebab-case'))
+      .default([])
+      .transform((tags) => [...new Set(tags)]),
+    /** Projects from `content/site.json` listed under "Related" (see `relatedProjects`). */
+    projects: z.array(z.string().regex(slugPattern, 'projects entries must be kebab-case')).default([]),
     /** Focus phrase for meta keywords + JSON-LD (optional). */
     primaryKeyword: z.string().optional(),
     secondaryKeywords: z.array(z.string()).default([]),

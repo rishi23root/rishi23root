@@ -6,14 +6,17 @@ import ExcalidrawBoard from '../../components/ExcalidrawBoard.astro'
 import LinkPreviews from '../../components/links/LinkPreviews.astro'
 import PrCard from '../../components/github/PrCard.astro'
 import RepoCard from '../../components/github/RepoCard.astro'
+import RelatedLinks from '../../components/writing/RelatedLinks.astro'
 import { absoluteUrl, site } from '../../lib/site'
 import {
   assertSlugMatchesFile,
   formatPostDate,
+  getPageTags,
   getRenderablePosts,
   postKeywords,
   postPath,
   readingTimeMinutes,
+  tagPath,
   type Post,
 } from '../../lib/posts'
 import { findLinkRefs } from '../../lib/linkRefs'
@@ -32,6 +35,7 @@ const path = postPath(d.slug)
 const canonical = absoluteUrl(path)
 const ogImage = d.image ?? d.cover ?? '/og-default.png'
 const coverSize = d.cover ? publicImageSize(d.cover) : undefined
+const pageTags = await getPageTags()
 const linkRefs = findLinkRefs(post.body ?? '', site.siteUrl)
 // Rail outline: each H2 owns the H3s that follow it. H3s before the first H2
 // have no parent, so they stay top-level and always visible.
@@ -150,7 +154,7 @@ if (d.faq.length) {
             d.tags.length ? (
               <ul class="post-tags" aria-label="Tags">
                 {d.tags.map((t) => (
-                  <li class="post-tag">{t}</li>
+                  <li class="post-tag">{pageTags.has(t) ? <a href={tagPath(t)}>{t}</a> : t}</li>
                 ))}
               </ul>
             ) : null
@@ -192,6 +196,8 @@ if (d.faq.length) {
             </section>
           ) : null
         }
+
+        <RelatedLinks post={post} />
       </article>
 
       <aside class="post-rail" aria-label="Page tools">

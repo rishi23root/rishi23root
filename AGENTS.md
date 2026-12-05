@@ -42,6 +42,8 @@ Flow: edit `content/` / toolbox / template → `GITHUB_TOKEN=… npm run build:r
 | Project page | `content/projects/<slug>.mdx` + `slug` on the project in `content/site.json` | `/projects/<slug>/`: `summary` (40–70 words, answer-first, under the H1), `description` (meta + `llms.txt`, 50–170 chars), `stack`, optional `faq`; body holds `## The problem`, `## Architecture`, `## What was hard`. Stack, Links (`repo` / `url`) and FAQ are rendered by the template. Write only facts you have; drop a section with none, never invent. Cards on `/projects/` and home link to the page. JSON-LD claims `author` only when `role` is exactly `Author`, else `contributor`. The build fails when a `slug` and its file don't match one to one |
 | Recently liked count | `content/site.json` → `recentLikedCount` | Filled from starred API |
 | Writing post | `content/posts/<slug>.mdx` | Frontmatter required. Home and the Writing pages use `getRenderablePosts()`, so `draft: true` posts appear there (badged `Draft`) in `astro dev` only; RSS, `llms.txt` and redirects use `getPublishedPosts()` and never include drafts |
+| Tag pages | `tags` in post frontmatter | `/writing/tags/<tag>/` (`web/src/pages/writing/tags/[tag].astro`) is built only for a tag on ≥ 2 published posts; drafts are listed on it in `astro dev` only. Chips on posts and post lists link to it, else stay plain text. Kebab-case; no near-duplicates (build fails on other casing or spaces). No nav item |
+| Related block | automatic + `projects: [slug]` frontmatter | End of a post (`web/src/components/writing/RelatedLinks.astro`): up to 3 published posts sharing tags, then the named projects (`slug` in `content/site.json`, else the kebab-case title), linking to the project page or its URL. An unknown name fails the build; nothing to list, no block |
 | Post share image | `content/posts/<slug>/og.png` + frontmatter `image: /writing/<slug>/og.png` | Served by `web/src/pages/writing/[slug]/og.png.ts` only for published posts (drafts in `astro dev`); never put it in `web/public/` |
 | Excalidraw board in a post | `web/diagrams/<name>.json` + `<ExcalidrawBoard src="/diagrams/<name>.json" />` in the MDX | No import needed; see **Excalidraw boards** below |
 | GitHub card in a post | `<RepoCard owner="…" repo="…" />` or `<PrCard owner="…" repo="…" number={21} />` in the MDX | No import; plain GitHub, X and website links get hover previews automatically; see **GitHub cards and link previews** |
@@ -147,7 +149,7 @@ Post frontmatter (`content/posts/*.mdx`):
 | `slug` | yes | URL path `/writing/<slug>` |
 | `draft` | no | Default `false`; `true` hides from site, RSS, llms, README inject |
 | `image` | no | Path or absolute URL for OG/Twitter; falls back to `cover`, then `/og-default.png` |
-| `author`, `updated`, `tags`, `primaryKeyword`, `secondaryKeywords`, `seoTitle`, `cover`, `faq` | no | See `web/BLOG_WRITING_GUIDE.md`; `slug` must equal the file name (build fails otherwise) |
+| `author`, `updated`, `tags`, `projects`, `primaryKeyword`, `secondaryKeywords`, `seoTitle`, `cover`, `faq` | no | See `web/BLOG_WRITING_GUIDE.md`; `slug` must equal the file name (build fails otherwise) |
 
 Site-wide SEO lives in `web/src/layouts/BaseLayout.astro` (`og:site_name`, absolute `og:image` / Twitter `summary_large_image`, RSS `rel=alternate`). Feeds: `/rss.xml`, generated `/llms.txt`, `robots.txt` (+ AI crawler Allows), sitemap via `@astrojs/sitemap`.
 
