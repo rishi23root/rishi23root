@@ -76,6 +76,8 @@ Use `<Callout>` in MDX. It's available without an import:
 
 Use at most two or three per post. If everything is a callout, nothing is.
 
+For something added after a post was published, use `<Update date="5 December 2026">…</Update>` (no import) instead of rewriting the original text, and set `updated` in the frontmatter.
+
 ## 7. Guardrails (never publish)
 
 - Secrets of any kind: tokens, keys, passwords, `.env` values, internal URLs, signed links.
