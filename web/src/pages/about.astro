@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
 import PageIntro from '../components/PageIntro.astro'
+import PostRail from '../components/PostRail.astro'
 import {
   absoluteUrl,
   externalLinkAttrs,
@@ -14,6 +15,13 @@ import { formatPostDate, getRenderablePosts, postPath } from '../lib/posts'
 
 const projects = getFeaturedProjects().slice(0, 5)
 const posts = (await getRenderablePosts()).slice(0, 5)
+
+const railHeadings = [
+  { depth: 2, slug: 'what-i-work-on', text: 'What I work on' },
+  { depth: 2, slug: 'selected-projects', text: 'Selected projects' },
+  { depth: 2, slug: 'writing', text: 'Writing' },
+  { depth: 2, slug: 'contact', text: 'Contact' },
+]
 
 const person = personJsonLd()
 const jsonLd = [
@@ -34,64 +42,74 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <div class="page blog-page">
-    <article class="post about-page">
-      <PageIntro eyebrow="About" title={`About ${site.name}`}>{site.voiceBio}</PageIntro>
+    <div class="post-layout">
+      <article class="post about-page" data-longform>
+        <PageIntro eyebrow="About" title={`About ${site.name}`}>{site.voiceBio}</PageIntro>
 
-      <div class="prose reveal" style="--i: 1">
-        <h2>What I work on</h2>
-        <p>My focus is {site.focus}. Stack: {site.stackLine}.</p>
-        <ul>
-          {
-            site.capabilities.map((item) => (
-              <li>
-                <strong>{item.heading}:</strong> {item.body}
-              </li>
-            ))
-          }
-        </ul>
+        <div class="prose post-body reveal" style="--i: 1">
+          <h2 id="what-i-work-on">What I work on</h2>
+          <p>My focus is {site.focus}. Stack: {site.stackLine}.</p>
+          <ul>
+            {
+              site.capabilities.map((item) => (
+                <li>
+                  <strong>{item.heading}:</strong> {item.body}
+                </li>
+              ))
+            }
+          </ul>
 
-        <h2>Selected projects</h2>
-        <ul>
-          {
-            projects.map((project) => (
-              <li>
-                <a href={projectHref(project)} {...externalLinkAttrs(projectHref(project))}>
-                  {project.title}
-                </a>
-                : {project.blurb}{project.role ? ` (${project.role})` : ''}.
-              </li>
-            ))
-          }
-        </ul>
-        <p><a href="/projects/">All projects</a></p>
+          <h2 id="selected-projects">Selected projects</h2>
+          <ul>
+            {
+              projects.map((project) => (
+                <li>
+                  <a href={projectHref(project)} {...externalLinkAttrs(projectHref(project))}>
+                    {project.title}
+                  </a>
+                  : {project.blurb}{project.role ? ` (${project.role})` : ''}.
+                </li>
+              ))
+            }
+          </ul>
+          <p><a href="/projects/">All projects</a></p>
 
-        <h2>Writing</h2>
-        <ul>
-          {
-            posts.map((post) => (
-              <li>
-                <a href={postPath(post.data.slug)}>{post.data.title}</a> (
-                <time datetime={post.data.date.toISOString()}>{formatPostDate(post.data.date)}</time>
-                {post.data.draft ? ', draft' : ''})
-              </li>
-            ))
-          }
-        </ul>
-        <p><a href="/writing/">All writing</a></p>
+          <h2 id="writing">Writing</h2>
+          <ul>
+            {
+              posts.map((post) => (
+                <li>
+                  <a href={postPath(post.data.slug)}>{post.data.title}</a> (
+                  <time datetime={post.data.date.toISOString()}>{formatPostDate(post.data.date)}</time>
+                  {post.data.draft ? ', draft' : ''})
+                </li>
+              ))
+            }
+          </ul>
+          <p><a href="/writing/">All writing</a></p>
 
-        <h2>Contact</h2>
-        <ul>
-          {
-            socialLinks.map((link) => (
-              <li>
-                <a href={link.href} {...externalLinkAttrs(link.href)}>
-                  {link.id === 'email' ? site.contact.email : link.label}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </article>
+          <h2 id="contact">Contact</h2>
+          <ul>
+            {
+              socialLinks.map((link) => (
+                <li>
+                  <a href={link.href} {...externalLinkAttrs(link.href)}>
+                    {link.id === 'email' ? site.contact.email : link.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </article>
+      <PostRail
+        headings={railHeadings}
+        links={[
+          { href: '/projects/', label: 'All projects', icon: 'grid' },
+          { href: '/writing/', label: 'All writing', icon: 'list' },
+        ]}
+        shareLabel="Share this page"
+      />
+    </div>
   </div>
 </BaseLayout>

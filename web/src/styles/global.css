@@ -2029,13 +2029,6 @@ html[data-theme='dark'] .project-plate img {
   width: 100%;
 }
 
-/* The About page has no rail: chrome and main shrink to the article,
-   like a post without a TOC. */
-body:has(.about-page) .chrome-bar .chrome,
-body:has(.about-page) .shell-inner > main {
-  max-width: var(--article-max);
-}
-
 .post-crumbs {
   display: flex;
   gap: var(--space-2);
