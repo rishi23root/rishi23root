@@ -1,5 +1,5 @@
 ---
-/** Tag filter bar for `/writing/` and `/writing/tags/<tag>/`, matching `/projects/`. */
+/** Tag filter bar + ?q= search for `/writing/` and `/writing/tags/<tag>/`, matching `/projects/`. */
 import { getPageTags, getRenderablePosts, tagPath } from '../../lib/posts'
 
 type Props = { activeTag?: string }
@@ -14,10 +14,17 @@ const tags = [...pageTags]
   .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
 ---
 
-{
-  tags.length ? (
-    <nav class="project-filters reveal" style="--i: 1" aria-label="Filter writing by tag">
-      <div class="project-cat-bar">
+<noscript><style>[data-writing-search-wrap]{display:none}</style></noscript>
+
+<div
+  class="project-filters reveal"
+  style="--i: 1"
+  data-writing-filters
+  data-active-tag={activeTag ?? ''}
+>
+  {
+    tags.length ? (
+      <nav class="project-cat-bar" aria-label="Filter writing by tag">
         <a
           class:list={['project-cat', !activeTag && 'is-active']}
           href="/writing/"
@@ -37,7 +44,106 @@ const tags = [...pageTags]
             </a>
           )
         })}
-      </div>
-    </nav>
-  ) : null
-}
+      </nav>
+    ) : null
+  }
+  <label class="project-search" data-writing-search-wrap>
+    <svg class="project-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.5" />
+      <path d="m10.5 10.5 3.25 3.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    </svg>
+    <input
+      type="search"
+      placeholder="Search"
+      aria-label="Search writing"
+      autocomplete="off"
+      spellcheck="false"
+      data-writing-search
+    />
+  </label>
+</div>
+
+<p class="project-status" aria-live="polite" hidden data-writing-status>
+  <span data-writing-status-text></span>
+  <button type="button" class="project-reset" data-writing-reset>Clear</button>
+</p>
+
+<script is:inline>
+  ;(() => {
+    const filtersRoot = document.querySelector('[data-writing-filters]')
+    const list = document.querySelector('[data-writing-list]')
+    if (!filtersRoot || !list) return
+
+    const searchInput = filtersRoot.querySelector('[data-writing-search]')
+    const items = Array.from(list.querySelectorAll('[data-writing-item]'))
+    const statusEl = document.querySelector('[data-writing-status]')
+    const statusText = document.querySelector('[data-writing-status-text]')
+    const emptyEl = document.querySelector('[data-writing-empty]')
+    const emptyText = document.querySelector('[data-writing-empty-text]')
+    const resetBtns = Array.from(document.querySelectorAll('[data-writing-reset]'))
+    const activeTag = filtersRoot.dataset.activeTag ?? ''
+
+    const params = new URLSearchParams(window.location.search)
+    let query = (params.get('q') ?? '').trim()
+    if (searchInput && query) searchInput.value = query
+
+    const syncUrl = () => {
+      const next = new URLSearchParams()
+      if (query) next.set('q', query)
+      const qs = next.toString()
+      const target = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
+      window.history.replaceState(null, '', target)
+    }
+
+    const apply = (updateUrl) => {
+      if (updateUrl) syncUrl()
+      const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
+      let shown = 0
+      for (const item of items) {
+        const haystack = item.dataset.search ?? ''
+        const match = tokens.every((token) => haystack.includes(token))
+        item.hidden = !match
+        if (match) shown++
+      }
+
+      if (statusEl && statusText) {
+        statusEl.hidden = !tokens.length || shown === 0
+        const parts = [`${shown} of ${items.length}`]
+        if (activeTag) parts.push(activeTag)
+        if (tokens.length) parts.push(`\u201c${query}\u201d`)
+        statusText.textContent = parts.join(' \u00b7 ')
+      }
+      if (emptyEl) {
+        emptyEl.hidden = shown > 0
+        if (emptyText) {
+          const where = activeTag ? ` tagged \u201c${activeTag}\u201d` : ''
+          emptyText.textContent = `No posts match \u201c${query}\u201d${where}.`
+        }
+      }
+    }
+
+    searchInput?.addEventListener('input', () => {
+      query = searchInput.value.trim()
+      apply(true)
+    })
+
+    searchInput?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && searchInput.value) {
+        searchInput.value = ''
+        query = ''
+        apply(true)
+      }
+    })
+
+    for (const btn of resetBtns) {
+      btn.addEventListener('click', () => {
+        query = ''
+        if (searchInput) searchInput.value = ''
+        apply(true)
+        searchInput?.focus()
+      })
+    }
+
+    apply(false)
+  })()
+</script>

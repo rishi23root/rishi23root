@@ -1,7 +1,15 @@
 import type { APIRoute } from 'astro'
 import { getCollection } from 'astro:content'
-import { getFeaturedProjects, getOrderedProjects, projectPath, site, socialLinks } from '../lib/site'
-import { getPublishedPosts, isoDay, postPath } from '../lib/posts'
+import {
+  getFeaturedProjects,
+  getOrderedProjects,
+  getProjectCategories,
+  projectCategoryPath,
+  projectPath,
+  site,
+  socialLinks,
+} from '../lib/site'
+import { getPageTags, getPublishedPosts, isoDay, postPath, tagPath } from '../lib/posts'
 
 /** Same set as the README contact row: email, website, then the chrome socials. */
 const contactLinks = [
@@ -13,9 +21,14 @@ const contactLinks = [
 ]
 
 export const GET: APIRoute = async () => {
-  const posts = await getPublishedPosts()
-  const pages = await getCollection('projects')
-  const projectPages = getOrderedProjects().flatMap((project) => {
+  const [posts, pages, pageTags] = await Promise.all([
+    getPublishedPosts(),
+    getCollection('projects'),
+    getPageTags(),
+  ])
+  const orderedProjects = getOrderedProjects()
+  const projectCategories = getProjectCategories(orderedProjects)
+  const projectPages = orderedProjects.flatMap((project) => {
     const page = pages.find((entry) => entry.data.slug === project.slug)
     return page
       ? [`- ${project.title}: ${page.data.description} (${site.siteUrl}${projectPath(page.data.slug)})`]
@@ -54,7 +67,13 @@ export const GET: APIRoute = async () => {
     `- Home: ${site.siteUrl}/`,
     `- About: ${site.siteUrl}/about/`,
     `- Projects: ${site.siteUrl}/projects/`,
+    ...projectCategories.map(
+      ({ id, label }) => `- Projects (${label}): ${site.siteUrl}${projectCategoryPath(id)}`,
+    ),
     `- Writing: ${site.siteUrl}/writing/`,
+    ...[...pageTags]
+      .sort()
+      .map((tag) => `- Writing (tag: ${tag}): ${site.siteUrl}${tagPath(tag)}`),
     `- RSS: ${site.siteUrl}/rss.xml`,
     `- This file: ${site.siteUrl}/llms.txt`,
     '',

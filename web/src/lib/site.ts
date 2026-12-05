@@ -33,13 +33,41 @@ export type Project = {
 
 /** The fixed set of top-level filters on `/projects/`, in display order. */
 export const PROJECT_CATEGORIES = [
-  { id: 'products', label: 'Products' },
-  { id: 'client', label: 'Client work' },
-  { id: 'open-source', label: 'Open source' },
-  { id: 'tools', label: 'Tools & extensions' },
+  {
+    id: 'products',
+    label: 'Products',
+    intro: 'SaaS products and independent software I build and run.',
+    description:
+      'SaaS products and independent software built and run by Rishabh (rishi23root), with links to live sites and repositories.',
+  },
+  {
+    id: 'client',
+    label: 'Client work',
+    intro: 'Web apps, mobile builds, and engineering engagements delivered for clients.',
+    description:
+      'Client web apps, mobile builds, and engineering engagements delivered by Rishabh (rishi23root).',
+  },
+  {
+    id: 'open-source',
+    label: 'Open source',
+    intro: 'Open-source tools, libraries, and contributions I author or maintain.',
+    description:
+      'Open-source tools, libraries, and contributions maintained or authored by Rishabh (rishi23root).',
+  },
+  {
+    id: 'tools',
+    label: 'Tools & extensions',
+    intro: 'Developer tools, browser extensions, and small utilities.',
+    description:
+      'Developer tools, browser extensions, and small utilities built by Rishabh (rishi23root).',
+  },
 ] as const
 
 export type ProjectCategoryId = (typeof PROJECT_CATEGORIES)[number]['id']
+
+export function projectCategoryPath(id: ProjectCategoryId): string {
+  return `/projects/type/${id}/`
+}
 
 const categoryIds = new Set<string>(PROJECT_CATEGORIES.map(({ id }) => id))
 
