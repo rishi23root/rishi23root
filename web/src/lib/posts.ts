@@ -78,6 +78,12 @@ export function relatedProjects(post: Post): Project[] {
   })
 }
 
+/** Published posts that name this project in their `projects` frontmatter, newest first. */
+export async function projectWriteUps(project: Project): Promise<Post[]> {
+  const key = projectKey(project)
+  return (await getPublishedPosts()).filter((post) => post.data.projects.includes(key))
+}
+
 /** YYYY-MM-DD */
 export function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10)
