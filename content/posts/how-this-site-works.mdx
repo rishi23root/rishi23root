@@ -2,7 +2,7 @@
 title: How I run my GitHub README and Astro site from one content folder
 seoTitle: "One content folder for a GitHub README and Astro site"
 date: 2026-11-14
-updated: 2026-11-29
+updated: 2026-12-05
 slug: how-this-site-works
 summary: One content folder feeds both my GitHub profile README and this Astro site, with build-time SVG diagrams, zero React on posts, and generated feeds that cannot drift.
 draft: false
@@ -28,6 +28,12 @@ This repo solves that by putting all the words in one plain `content/` folder an
 ## TL;DR
 
 <Callout tone="answer">Put your bio, projects, and posts in one plain `content/` folder and let each surface render them its own way. Here `content/site.json` and `content/posts/` feed both my GitHub README and this Astro site; JavaScript is opt-in per page; Excalidraw diagrams bake to static SVG at build time; and RSS, `llms.txt`, the sitemap, and structured data all generate from the same files.</Callout>
+
+<Update date="5 December 2026">
+
+I reworked the home page for speed after writing this post. The passages below about the React island and the shuffle bag describe the site as it was then; [the speed pass update](#update-december-2026-a-speed-pass) says what changed.
+
+</Update>
 
 Short on time? Jump straight to [What worked](#what-worked) or [What I recommend](#what-i-recommend). Here for the war stories? Start with [What failed](#what-failed).
 
@@ -275,6 +281,27 @@ Across the rest of the site:
 - **GitHub cards ship zero JS.** They're plain HTML built at deploy time; hover previews add a 4.3 KB inline script (2.0 KB gzipped) only on posts that actually link to a repo or PR.
 - **Phones pay nothing for desktop mood images.** The seven stills total ~399.7 KB; desktop downloads one up front and prefetches one when idle, while mobile downloads zero.
 - **Feeds and drafts can't drift.** RSS, `llms.txt`, [the sitemap](/sitemap-index.xml), JSON-LD, and the README all read from the same `draft` flag and frontmatter, so a draft never leaks and metadata never falls behind.
+
+<Update date="5 December 2026">
+
+### Update, December 2026: a speed pass
+
+| Metric | Before | After | Change |
+| --- | --- | --- | --- |
+| Home JavaScript, desktop | 75.3 KB | 7.9 KB | **−90%** |
+| Home total, desktop (depends on which moods are drawn) | 243.4 KB | 137.8 KB | **−43%** |
+| All mood images | 409 KB | 276 KB | **−33%** |
+| `/projects/` largest contentful paint, desktop | 980 ms | 800 ms | **−18%** |
+| `/projects/` largest contentful paint, phone | 972 ms | 456 ms | **−53%** |
+| Click to next page, 10-minute cache lifetime | 233–353 ms | 91–202 ms | **−42 to −62%** |
+
+**What changed:** the home mood plate is now plain TypeScript, loaded on desktop only, so no React reaches the browser. Most mood images are served as AVIF with a WebP fallback, moods rotate in the order I list them instead of a shuffle bag, the first row of project images loads eagerly, same-site links are prefetched on hover and touch, and Cloudflare caches pages at the edge ([issue #139](https://github.com/rishi23root/rishi23root/issues/139)).
+
+**What got worse:** the load event is 80 to 145 ms later on most pages, and every page I measured except the desktop home is up to about 2 KB heavier from the prefetch script. Without a cache lifetime, prefetching didn't make navigation any faster, and phone taps came out 12 to 32 ms slower.
+
+<p class="update-foot">Lab runs on a throttled local preview (150 ms latency, 9 Mbps, 4x CPU), median of 5, not the live site; the click row used a local static server with a 10-minute cache lifetime. Home sizes are compressed bytes on the wire, the image row is file size, and 1 KB is 1,000 bytes, so the stills listed above as ~399.7 KB read as 409 KB. Full tables are in <a href="https://github.com/rishi23root/rishi23root/pull/141">pull request #141</a>.</p>
+
+</Update>
 
 ## What I recommend
 
