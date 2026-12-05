@@ -4,6 +4,8 @@ export type MoodSlot = {
   label?: string
   /** WebP still in web/public/mood. */
   src?: string
+  /** Smaller AVIF of the same still, if there is one; `src` is the fallback. */
+  avif?: string
   alt?: string
 }
 

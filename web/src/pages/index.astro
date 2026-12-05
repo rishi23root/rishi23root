@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro'
 import SiteChrome from '../components/SiteChrome.astro'
 import MetaLine from '../components/MetaLine.astro'
-import HeroMoodShell from '../components/HeroMoodShell'
+import HeroMoodShell from '../components/HeroMoodShell.astro'
 import { firstMoodPreloadScript } from '../components/moods/preload'
 import { DESKTOP_MQ } from '../components/moods/media'
 import {
@@ -57,15 +57,15 @@ const pageJsonLd = [
 
 <BaseLayout path="/" jsonLd={pageJsonLd}>
   {
-    /* Start the first mood download from <head>, before React hydrates
-       HeroMoodShell (desktop only; see moods/preload.ts). */
+    /* Start the first mood download from <head>, before the script for
+       HeroMoodShell runs (desktop only; see moods/preload.ts). */
     moods.length ? <script is:inline slot="head" set:html={firstMoodPreloadScript(moods)} /> : null
   }
   {
     /* Hold centered await until the first still is ready (lib/settleMood.ts
        FLIPs mood out from behind the text). Skip when no moods.
-       The 2.5s failsafe and viewport listener live here so failed/blocked
-       React hydration or shrinking below 1024px can never stick in await. */
+       The 2.5s failsafe and viewport listener live here so a failed/blocked
+       script or shrinking below 1024px can never stick in await. */
     moods.length ? (
       <script is:inline slot="head" define:vars={{ desktopMq: DESKTOP_MQ }}>
         try {
@@ -189,10 +189,10 @@ const pageJsonLd = [
       moods.length ? (
         <aside class="home-mood reveal" style="--i: 0" aria-label="Mood illustration">
           <div class="home-mood-sticky">
-            {/* Desktop-only island: client:media defers the React download
-                below 1024px. SSR-safe shell + __heroMoodFirst handoff avoid
-                flash / double shuffle-bag advance (see HeroMoodShell). */}
-            <HeroMoodShell client:media={DESKTOP_MQ} moods={moods} />
+            {/* Desktop-only plate, built by scripts/hero-mood.ts (no framework).
+                The __heroMoodFirst handoff avoids advancing the mood
+                twice. */}
+            <HeroMoodShell moods={moods} />
           </div>
         </aside>
       ) : null

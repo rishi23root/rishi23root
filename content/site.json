@@ -30,24 +30,28 @@
       "id": "cyclist",
       "label": "cycling",
       "src": "/mood/cyclist.webp",
+      "avif": "/mood/cyclist.avif",
       "alt": "Cyclist in green hills under drifting clouds"
     },
     {
       "id": "park",
       "label": "wandering",
       "src": "/mood/park.webp",
+      "avif": "/mood/park.avif",
       "alt": "Aerial park lawn with people and long shadows"
     },
     {
       "id": "building",
       "label": "roaming",
       "src": "/mood/building.webp",
+      "avif": "/mood/building.avif",
       "alt": "Terracotta building facade with a walker and dog"
     },
     {
       "id": "warehouse",
       "label": "exploring",
       "src": "/mood/warehouse.webp",
+      "avif": "/mood/warehouse.avif",
       "alt": "Dusty warehouse interior with shafts of light"
     },
     {
@@ -60,12 +64,14 @@
       "id": "shore",
       "label": "sitting",
       "src": "/mood/shore.webp",
+      "avif": "/mood/shore.avif",
       "alt": "Figure sitting on a beach shore under open sky"
     },
     {
       "id": "sketch",
       "label": "sketching",
       "src": "/mood/sketch.webp",
+      "avif": "/mood/sketch.avif",
       "alt": "Charcoal portrait sketch of a face"
     }
   ],
