@@ -1,0 +1,42 @@
+---
+/** "Related" at the end of a post: posts sharing tags, then the projects it names. */
+import { postPath, relatedPosts, relatedProjects, type Post } from '../../lib/posts'
+import { externalLinkAttrs, projectHref } from '../../lib/site'
+
+type Props = { post: Post }
+
+const { post } = Astro.props
+const items = [
+  ...(await relatedPosts(post)).map((other) => ({
+    kind: 'Post',
+    title: other.data.title,
+    href: postPath(other.data.slug),
+    text: other.data.summary,
+  })),
+  ...relatedProjects(post).map((project) => ({
+    kind: 'Project',
+    title: project.title,
+    href: projectHref(project),
+    text: project.blurb,
+  })),
+]
+---
+
+{
+  items.length ? (
+    <section class="post-related" aria-labelledby="related-reading">
+      <h2 id="related-reading">Related</h2>
+      <ul>
+        {items.map((item) => (
+          <li class="hover-row">
+            <p class="post-related-kind">{item.kind}</p>
+            <a class="row-link" href={item.href} {...externalLinkAttrs(item.href)}>
+              {item.title}
+            </a>
+            {item.text ? <p class="post-related-text">{item.text}</p> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null
+}

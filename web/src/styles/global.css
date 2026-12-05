@@ -1531,6 +1531,26 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   margin-top: var(--space-2);
 }
 
+/* A tag with a page is a link; one without stays muted plain text. */
+.post-list-tags a,
+.post-tag a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--link-line);
+  text-underline-offset: 0.18em;
+}
+
+.post-list-tags a:hover,
+.post-tag a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Above the row link's full-row ::after, so the tag stays clickable. */
+.post-list-tags a {
+  position: relative;
+  z-index: 1;
+}
+
 .post-list-heading {
   margin: 0;
   min-width: 0;
@@ -2981,6 +3001,49 @@ html[data-theme='dark'] .excal-stage svg {
 }
 
 .post-faq dd {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.post-related {
+  margin-top: var(--space-8);
+}
+
+.post-related h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.post-related ul {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+
+.post-related li {
+  margin-inline: calc(-1 * var(--row-bleed));
+  padding: var(--space-3) var(--row-bleed);
+}
+
+.post-related-kind {
+  margin: 0 0 var(--space-1);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.post-related .row-link {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.post-related-text {
   margin: var(--space-1) 0 0;
   color: var(--muted);
   font-size: 1.05rem;

@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro'
+import PageIntro from '../../../components/PageIntro.astro'
+import PostList from '../../../components/writing/PostList.astro'
+import { getPageTags, getRenderablePosts, tagPath, type Post } from '../../../lib/posts'
+import { absoluteUrl, site } from '../../../lib/site'
+
+export async function getStaticPaths() {
+  const posts = await getRenderablePosts()
+  return [...(await getPageTags())].map((tag) => ({
+    params: { tag },
+    props: { posts: posts.filter((post) => post.data.tags.includes(tag)) },
+  }))
+}
+
+const { tag } = Astro.params as { tag: string }
+const { posts } = Astro.props as { posts: Post[] }
+const path = tagPath(tag)
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: site.siteUrl },
+    { '@type': 'ListItem', position: 2, name: 'Writing', item: absoluteUrl('/writing/') },
+    { '@type': 'ListItem', position: 3, name: tag, item: absoluteUrl(path) },
+  ],
+}
+---
+
+<BaseLayout
+  title={`Posts tagged ${tag}`}
+  description={`Posts tagged “${tag}” on ${site.github.name}’s writing page, newest first, each with a short summary.`}
+  path={path}
+  jsonLd={jsonLd}
+>
+  <div class="page blog-page page-listing">
+    <PageIntro eyebrow="Tag" title={tag}>
+      Posts tagged “{tag}”, newest first. <a href="/writing/">All writing</a>
+    </PageIntro>
+
+    <PostList posts={posts} />
+  </div>
+</BaseLayout>
