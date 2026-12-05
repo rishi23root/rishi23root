@@ -54,6 +54,7 @@ Flow: edit `content/` / toolbox / template → `GITHUB_TOKEN=… npm run build:r
 | Regenerate README locally | `GITHUB_TOKEN=… npm run build:readme` | Needs network + token for stats/featured/liked |
 | Preview site locally | `npm run dev:web` (from repo root) | Astro binds to `0.0.0.0`; open it at localhost or another reachable interface |
 | Build site locally | `npm run build:web` | Output: `web/dist` |
+| Page title / description check | `npm run build:web && npm test` | `web/scripts/dist-meta.test.ts` fails on an indexable page in `web/dist` with no or a shared `<title>`, no meta description or one outside 50–170 characters, no canonical, or more than one `<h1>`; `noindex` pages and redirect stubs are skipped. Without `web/dist` the check is skipped locally and fails in CI |
 | Regenerate README on GitHub | Actions → **README build** → **Run workflow** | Or push to `master` |
 | Deploy site on GitHub | Actions → **Deploy site** → **Run workflow** | Or push `web/` / `content/` to `master` |
 
