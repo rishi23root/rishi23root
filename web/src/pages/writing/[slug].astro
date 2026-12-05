@@ -2,6 +2,7 @@
 import { render } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import Callout from '../../components/Callout.astro'
+import Update from '../../components/Update.astro'
 import ExcalidrawBoard from '../../components/ExcalidrawBoard.astro'
 import LinkPreviews from '../../components/links/LinkPreviews.astro'
 import PrCard from '../../components/github/PrCard.astro'
@@ -177,7 +178,7 @@ if (d.faq.length) {
         }
 
         <div class="prose post-body">
-          <Content components={{ Callout, ExcalidrawBoard, RepoCard, PrCard }} />
+          <Content components={{ Callout, Update, ExcalidrawBoard, RepoCard, PrCard }} />
         </div>
         {linkRefs.length ? <LinkPreviews refs={linkRefs} /> : null}
 

@@ -32,6 +32,9 @@ html[data-theme='dark'] {
   --edge: #6f6a62;
   --row-hover: rgba(242, 235, 224, 0.05);
   --warn: #e0b25c;
+  --update: #d4ae72;
+  --update-bg: #282422;
+  --update-line: #3e3631;
   color-scheme: dark;
 }
 
@@ -47,6 +50,9 @@ html[data-theme='light'] {
   --row-hover: rgba(28, 27, 25, 0.05);
   /* Darker amber so warning labels clear AA: 5.50:1 on beige, 5.35:1 on the warning wash. */
   --warn: #7a5808;
+  --update: #7d5716;
+  --update-bg: #ede2d0;
+  --update-line: #d8c7a9;
   /* The dark inset ring reads as a frame on light art; keep it in dark mode only. */
   --mood-inset-shadow: none;
   color-scheme: light;
@@ -2462,6 +2468,113 @@ html[data-theme='light'] .astro-code span {
 
 .callout-warning .callout-label {
   color: var(--warn);
+}
+
+/* <Update>: text added after publishing; a quiet warm card sets it apart from the original */
+.update {
+  margin: 0 0 1.25rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--update-line);
+  border-radius: var(--row-radius);
+  background: var(--update-bg);
+}
+
+.update .update-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 var(--space-2);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  color: var(--update);
+}
+
+.update-label svg {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: currentColor;
+}
+
+.update-body :is(table, th, td, tr) {
+  border-color: var(--update-line);
+}
+
+.update-body .update-foot {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.update-body {
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.update-body h3 {
+  margin: 0 0 var(--space-1);
+  font-size: 1.08rem;
+}
+
+.update-body p,
+.update-body ul {
+  margin: 0 0 0.6rem;
+}
+
+.update-body li + li {
+  margin-top: 0.15rem;
+}
+
+.update-body > :last-child {
+  margin-bottom: 0;
+}
+
+.update-body table {
+  margin: var(--space-3) 0 var(--space-4);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.update-body th {
+  font-size: 0.6rem;
+}
+
+.update-body td {
+  padding-block: var(--space-2);
+}
+
+.update-body td strong {
+  color: var(--update);
+  white-space: nowrap;
+}
+
+.update-body td:nth-child(2),
+.update-body td:nth-child(3) {
+  white-space: nowrap;
+}
+
+/* Stacked rows on phones: before, after and change share one line */
+@media (max-width: 640px) {
+  .update-body tr {
+    grid-template-columns: auto auto 1fr;
+    gap: 0.2rem var(--space-3);
+    padding: var(--space-2) 0;
+  }
+
+  .update-body td {
+    padding: 0;
+  }
+
+  .update-body td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .update-body td:not(:first-child)[data-label]::before {
+    font-size: 0.56rem;
+    margin-bottom: 0;
+  }
 }
 
 /* <RepoCard> / <PrCard> and post link previews (GitHub, X, websites): one quiet card, mono eyebrow */
