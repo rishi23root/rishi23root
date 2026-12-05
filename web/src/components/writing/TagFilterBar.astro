@@ -76,13 +76,55 @@ const tags = [...pageTags]
       if (!filtersRoot || !list) return
 
       const searchInput = filtersRoot.querySelector('[data-writing-search]')
-      const items = Array.from(list.querySelectorAll('[data-writing-item]'))
+      const tagLinks = Array.from(filtersRoot.querySelectorAll('.project-cat'))
+      let items = Array.from(list.querySelectorAll('[data-writing-item]'))
       const statusEl = document.querySelector('[data-writing-status]')
       const statusText = document.querySelector('[data-writing-status-text]')
       const emptyEl = document.querySelector('[data-writing-empty]')
       const emptyText = document.querySelector('[data-writing-empty-text]')
       const resetBtns = Array.from(document.querySelectorAll('[data-writing-reset]'))
-      const activeTag = filtersRoot.dataset.activeTag ?? ''
+      let activeTag = filtersRoot.dataset.activeTag ?? ''
+
+      // On a tag page, lazily fetch /writing/ so search always spans All posts.
+      let allCachePromise = null
+      let switchedToAll = !activeTag
+      const preloadAll = () => {
+        if (switchedToAll || allCachePromise) return allCachePromise
+        allCachePromise = fetch('/writing/')
+          .then((res) => (res.ok ? res.text() : null))
+          .then((html) => {
+            if (!html) return null
+            const doc = new DOMParser().parseFromString(html, 'text/html')
+            const fetchedItems = Array.from(doc.querySelectorAll('[data-writing-list] [data-writing-item]'))
+            const fetchedIntro = doc.querySelector('.page-intro')
+            return fetchedItems.length ? { fetchedItems, fetchedIntro } : null
+          })
+          .catch(() => null)
+        return allCachePromise
+      }
+
+      const switchToAll = async () => {
+        if (switchedToAll) return
+        const data = await preloadAll()
+        if (!data || switchedToAll) return
+        switchedToAll = true
+        activeTag = ''
+        const fragment = document.createDocumentFragment()
+        const adopted = data.fetchedItems.map((el) => document.importNode(el, true))
+        for (const el of adopted) fragment.appendChild(el)
+        list.replaceChildren(fragment)
+        items = adopted
+
+        const intro = document.querySelector('.page-intro')
+        if (intro && data.fetchedIntro) intro.innerHTML = data.fetchedIntro.innerHTML
+
+        for (const link of tagLinks) {
+          const isAll = link.getAttribute('href') === '/writing/'
+          link.classList.toggle('is-active', isAll)
+          if (isAll) link.setAttribute('aria-current', 'page')
+          else link.removeAttribute('aria-current')
+        }
+      }
 
       const params = new URLSearchParams(window.location.search)
       let query = (params.get('q') ?? '').trim()
@@ -92,7 +134,8 @@ const tags = [...pageTags]
         const next = new URLSearchParams()
         if (query) next.set('q', query)
         const qs = next.toString()
-        const target = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
+        const basePath = switchedToAll ? '/writing/' : window.location.pathname
+        const target = `${basePath}${qs ? `?${qs}` : ''}${window.location.hash}`
         window.history.replaceState(null, '', target)
       }
 
@@ -123,8 +166,13 @@ const tags = [...pageTags]
         }
       }
 
-      searchInput?.addEventListener('input', () => {
+      searchInput?.addEventListener('focus', () => {
+        preloadAll()
+      })
+
+      searchInput?.addEventListener('input', async () => {
         query = searchInput.value.trim()
+        if (query && !switchedToAll) await switchToAll()
         apply(true)
       })
 
@@ -145,7 +193,11 @@ const tags = [...pageTags]
         })
       }
 
-      apply(false)
+      if (query && !switchedToAll) {
+        switchToAll().then(() => apply(true))
+      } else {
+        apply(false)
+      }
     }
 
     if (document.readyState === 'loading') {

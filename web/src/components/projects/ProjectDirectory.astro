@@ -186,15 +186,15 @@ const projects = visibleProjects.map((project) => {
 
     const searchInput = filtersRoot.querySelector('[data-project-search]')
     const catLinks = Array.from(filtersRoot.querySelectorAll('[data-project-cat]'))
-    const items = Array.from(list.querySelectorAll('[data-project-item]'))
+    let items = Array.from(list.querySelectorAll('[data-project-item]'))
     const statusEl = document.querySelector('[data-project-status]')
     const statusText = document.querySelector('[data-project-status-text]')
     const emptyEl = document.querySelector('[data-project-empty]')
     const resetBtns = Array.from(document.querySelectorAll('[data-project-reset]'))
     const emptyText = document.querySelector('[data-project-empty-text]')
     const catBar = filtersRoot.querySelector('.project-cat-bar')
-    const activeCat = filtersRoot.dataset.activeCat ?? ''
-    const activeLabel = filtersRoot.dataset.activeLabel ?? ''
+    let activeCat = filtersRoot.dataset.activeCat ?? ''
+    let activeLabel = filtersRoot.dataset.activeLabel ?? ''
 
     // Preserve legacy /projects/?type=<id> links by forwarding to /projects/type/<id>/.
     const params = new URLSearchParams(window.location.search)
@@ -220,6 +220,60 @@ const projects = visibleProjects.map((project) => {
       else if (right > catBar.scrollLeft + catBar.clientWidth) catBar.scrollLeft = right - catBar.clientWidth + 20
     }
 
+    const bindImages = (root) => {
+      for (const img of root.querySelectorAll('[data-project-img]')) {
+        const markLoaded = () => img.classList.add('is-loaded')
+        if (img.complete && img.naturalWidth > 0) {
+          markLoaded()
+        } else {
+          img.addEventListener('load', markLoaded, { once: true })
+        }
+      }
+    }
+
+    // On a category page, lazily fetch /projects/ so search always spans All projects.
+    let allCachePromise = null
+    let switchedToAll = !activeCat
+    const preloadAll = () => {
+      if (switchedToAll || allCachePromise) return allCachePromise
+      allCachePromise = fetch('/projects/')
+        .then((res) => (res.ok ? res.text() : null))
+        .then((html) => {
+          if (!html) return null
+          const doc = new DOMParser().parseFromString(html, 'text/html')
+          const fetchedItems = Array.from(doc.querySelectorAll('[data-project-list] [data-project-item]'))
+          const fetchedIntro = doc.querySelector('.page-intro')
+          return fetchedItems.length ? { fetchedItems, fetchedIntro } : null
+        })
+        .catch(() => null)
+      return allCachePromise
+    }
+
+    const switchToAll = async () => {
+      if (switchedToAll) return
+      const data = await preloadAll()
+      if (!data || switchedToAll) return
+      switchedToAll = true
+      activeCat = ''
+      activeLabel = ''
+      const fragment = document.createDocumentFragment()
+      const adopted = data.fetchedItems.map((el) => document.importNode(el, true))
+      for (const el of adopted) fragment.appendChild(el)
+      list.replaceChildren(fragment)
+      items = adopted
+      bindImages(list)
+
+      const intro = document.querySelector('.page-intro')
+      if (intro && data.fetchedIntro) intro.innerHTML = data.fetchedIntro.innerHTML
+
+      for (const link of catLinks) {
+        const isAll = (link.dataset.projectCat ?? '') === ''
+        link.classList.toggle('is-active', isAll)
+        if (isAll) link.setAttribute('aria-current', 'page')
+        else link.removeAttribute('aria-current')
+      }
+    }
+
     let query = (params.get('q') ?? '').trim()
     if (searchInput && query) searchInput.value = query
 
@@ -227,7 +281,8 @@ const projects = visibleProjects.map((project) => {
       const next = new URLSearchParams()
       if (query) next.set('q', query)
       const qs = next.toString()
-      const target = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
+      const basePath = switchedToAll ? '/projects/' : window.location.pathname
+      const target = `${basePath}${qs ? `?${qs}` : ''}${window.location.hash}`
       window.history.replaceState(null, '', target)
     }
 
@@ -258,8 +313,13 @@ const projects = visibleProjects.map((project) => {
       }
     }
 
-    searchInput?.addEventListener('input', () => {
+    searchInput?.addEventListener('focus', () => {
+      preloadAll()
+    })
+
+    searchInput?.addEventListener('input', async () => {
       query = searchInput.value.trim()
+      if (query && !switchedToAll) await switchToAll()
       apply(true)
     })
 
@@ -281,15 +341,12 @@ const projects = visibleProjects.map((project) => {
     }
 
     // Fade each project preview image in smoothly over its monogram plate.
-    for (const img of list.querySelectorAll('[data-project-img]')) {
-      const markLoaded = () => img.classList.add('is-loaded')
-      if (img.complete && img.naturalWidth > 0) {
-        markLoaded()
-      } else {
-        img.addEventListener('load', markLoaded, { once: true })
-      }
-    }
+    bindImages(list)
 
-    apply(false)
+    if (query && !switchedToAll) {
+      switchToAll().then(() => apply(true))
+    } else {
+      apply(false)
+    }
   })()
 </script>
