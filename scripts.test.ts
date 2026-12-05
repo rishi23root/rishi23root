@@ -476,11 +476,14 @@ async function main() {
   )
 
   // 9. Run web helper tests (ESM modules under web/) via root tsx
+  // 10 checks the pages in web/dist, so it only covers them after a build
   const tsxBin = join(__dirname, 'node_modules', '.bin', 'tsx')
-  execFileSync(tsxBin, [join(__dirname, 'web', 'scripts', 'web.test.ts')], {
-    stdio: 'inherit',
-    cwd: join(__dirname, 'web'),
-  })
+  for (const file of ['web.test.ts', 'dist-meta.test.ts']) {
+    execFileSync(tsxBin, [join(__dirname, 'web', 'scripts', file)], {
+      stdio: 'inherit',
+      cwd: join(__dirname, 'web'),
+    })
+  }
 
   console.log('scripts.test.ts: all assertions passed')
 }
