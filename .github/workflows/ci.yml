@@ -37,13 +37,14 @@ jobs:
       - name: Typecheck root and web
         run: npm run check
 
-      - name: Test README scripts
-        run: npm test
-
       - name: Build site
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run build:web
+
+      # After the build: it also checks titles and descriptions in web/dist
+      - name: Test scripts and built pages
+        run: npm test
 
       - name: Smoke-check web/dist artifacts
         run: |

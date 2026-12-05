@@ -7,15 +7,19 @@ import ExcalidrawBoard from '../../components/ExcalidrawBoard.astro'
 import LinkPreviews from '../../components/links/LinkPreviews.astro'
 import PrCard from '../../components/github/PrCard.astro'
 import RepoCard from '../../components/github/RepoCard.astro'
-import MetaLine from '../../components/MetaLine.astro'
-import { absoluteUrl, site } from '../../lib/site'
+import RelatedLinks from '../../components/writing/RelatedLinks.astro'
+import PostRail from '../../components/PostRail.astro'
+import { absoluteUrl, projectHref, site } from '../../lib/site'
 import {
   assertSlugMatchesFile,
   formatPostDate,
+  getPageTags,
   getRenderablePosts,
   postKeywords,
   postPath,
   readingTimeMinutes,
+  relatedProjects,
+  tagPath,
   type Post,
 } from '../../lib/posts'
 import { findLinkRefs } from '../../lib/linkRefs'
@@ -34,23 +38,25 @@ const path = postPath(d.slug)
 const canonical = absoluteUrl(path)
 const ogImage = d.image ?? d.cover ?? '/og-default.png'
 const coverSize = d.cover ? publicImageSize(d.cover) : undefined
+const pageTags = await getPageTags()
 const linkRefs = findLinkRefs(post.body ?? '', site.siteUrl)
-// Rail outline: each H2 owns the H3s that follow it. H3s before the first H2
-// have no parent, so they stay top-level and always visible.
-type TocLink = { slug: string; text: string }
-type TocGroup = TocLink & { depth: 2 | 3; children: TocLink[] }
-const toc: TocGroup[] = []
-for (const h of headings) {
-  if (h.depth === 2) toc.push({ slug: h.slug, text: h.text, depth: 2, children: [] })
-  else if (h.depth === 3) {
-    const parent = toc.at(-1)
-    if (parent?.depth === 2) parent.children.push({ slug: h.slug, text: h.text })
-    else toc.push({ slug: h.slug, text: h.text, depth: 3, children: [] })
-  }
-}
-if (d.faq.length) toc.push({ slug: 'faq', text: 'FAQ', depth: 2, children: [] })
+const railHeadings = d.faq.length ? [...headings, { depth: 2, slug: 'faq', text: 'FAQ' }] : headings
+const railLinks = [
+  { href: '/writing/', label: 'All writing', icon: 'list' as const },
+  ...relatedProjects(post).map((project) => ({
+    href: projectHref(project),
+    label: project.title,
+    ariaLabel: `${project.title} project`,
+    icon: 'folder' as const,
+  })),
+]
 const keywords = postKeywords(post)
-const author = { '@type': 'Person', name: d.author, alternateName: site.github.name, url: site.siteUrl }
+const author = {
+  '@type': 'Person',
+  name: d.author,
+  alternateName: site.github.name,
+  url: absoluteUrl('/about/'),
+}
 
 const jsonLd: Record<string, unknown>[] = [
   {
@@ -119,21 +125,35 @@ if (d.faq.length) {
         <header class="post-header">
           <h1>{d.title}</h1>
           <p class="post-deck">{d.summary}</p>
-          <MetaLine
-            class="post-meta"
-            items={[
-              d.draft && { text: 'Draft', class: 'post-draft' },
-              { text: d.author },
-              { text: formatPostDate(d.date), datetime: d.date.toISOString() },
-              d.updated && { text: `Updated ${formatPostDate(d.updated)}` },
-              { text: `${readingTimeMinutes(post)} min read` },
-            ]}
-          />
+          {/* Not MetaLine: its items are plain text and the author is a link. */}
+          <p class="post-meta">
+            {
+              d.draft ? (
+                <>
+                  <span class="post-draft">Draft</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              ) : null
+            }
+            <a href="/about/" rel="author">{d.author}</a>
+            <span aria-hidden="true">·</span>
+            <time datetime={d.date.toISOString()}>{formatPostDate(d.date)}</time>
+            {
+              d.updated ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Updated {formatPostDate(d.updated)}</span>
+                </>
+              ) : null
+            }
+            <span aria-hidden="true">·</span>
+            <span>{readingTimeMinutes(post)} min read</span>
+          </p>
           {
             d.tags.length ? (
               <ul class="post-tags" aria-label="Tags">
                 {d.tags.map((t) => (
-                  <li class="post-tag">{t}</li>
+                  <li class="post-tag">{pageTags.has(t) ? <a href={tagPath(t)}>{t}</a> : t}</li>
                 ))}
               </ul>
             ) : null
@@ -175,76 +195,11 @@ if (d.faq.length) {
             </section>
           ) : null
         }
+
+        <RelatedLinks post={post} />
       </article>
 
-      <aside class="post-rail" aria-label="Page tools">
-        <div class="post-rail-sticky">
-          {
-            toc.length ? (
-              <nav class="post-toc" aria-label="On this page">
-                <p class="post-rail-label">On this page</p>
-                <svg class="toc-rail-svg" aria-hidden="true">
-                  <path class="toc-rail-track" />
-                  <path class="toc-rail-mark" />
-                </svg>
-                <ul>
-                  {toc.map((g) => (
-                    <li class={`toc-depth-${g.depth}`}>
-                      <a href={`#${g.slug}`} data-toc={g.slug}>
-                        {g.text}
-                      </a>
-                      {g.children.length ? (
-                        <div class="toc-sub" data-toc-sub>
-                          <ul>
-                            {g.children.map((c) => (
-                              <li class="toc-depth-3">
-                                <a href={`#${c.slug}`} data-toc={c.slug}>
-                                  {c.text}
-                                </a>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ) : null
-          }
-          <div class="post-rail-tools">
-            <button type="button" class="post-progress" id="postProgress" aria-hidden="true" tabindex="-1" title="Back to top" aria-label="Back to top">
-              <span class="post-progress-ring">
-                <svg viewBox="0 0 36 36" aria-hidden="true">
-                  <circle cx="18" cy="18" r="14" class="post-progress-track" />
-                  <circle cx="18" cy="18" r="14" class="post-progress-bar" />
-                </svg>
-                <span class="post-progress-pct">0%</span>
-              </span>
-              <span class="post-progress-label">↑ Back to top</span>
-            </button>
-            <div class="post-rail-ctas">
-              <button type="button" class="post-tool" id="postShare" aria-label="Share this post">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
-                <span class="post-tool-label" id="postShareLabel">Share</span>
-              </button>
-              <a class="post-tool" href="/writing/" aria-label="All writing">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" /></svg>
-                <span class="post-tool-label">All writing</span>
-              </a>
-              <a class="post-tool" href="/" aria-label="Home">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /></svg>
-                <span class="post-tool-label">Home</span>
-              </a>
-            </div>
-            <span class="visually-hidden" id="postShareStatus" role="status" aria-live="polite" aria-atomic="true"></span>
-          </div>
-        </div>
-      </aside>
+      <PostRail headings={railHeadings} links={railLinks} shareLabel="Share this post" />
     </div>
   </div>
-
-  <script>
-    import '../../scripts/post-page.ts'
-  </script>
 </BaseLayout>

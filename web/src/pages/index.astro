@@ -9,9 +9,9 @@ import {
   absoluteUrl,
   externalLinkAttrs,
   getFeaturedProjects,
-  githubAvatarUrl,
+  personJsonLd,
+  projectHref,
   site,
-  socialLinks,
 } from '../lib/site'
 import { getRenderablePosts, isoDay, postPath } from '../lib/posts'
 
@@ -24,33 +24,15 @@ const moods = (site.moods ?? []).filter((m) => Boolean(m.src))
 // Soft-join so blank lines in JSON never become multiple hero blocks.
 const voiceBio = (site.voiceBio ?? site.fullDescription).replace(/\s+/g, ' ').trim()
 
-const personJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  '@id': `${site.siteUrl}/#person`,
-  name: site.name,
-  alternateName: site.github.name,
-  url: site.siteUrl,
-  email: site.contact.email,
-  description: site.fullDescription,
-  // Avatar for schema only — never rendered as an on-page <img>.
-  image: githubAvatarUrl(320),
-  sameAs: socialLinks.filter((link) => link.id !== 'email').map((link) => link.href),
-}
 const pageJsonLd = [
-  personJsonLd,
-  {
-    '@context': 'https://schema.org',
-    '@type': 'ProfilePage',
-    url: absoluteUrl('/'),
-    mainEntity: { '@id': personJsonLd['@id'] },
-  },
+  personJsonLd(),
   {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: site.github.name,
+    name: site.fullName,
+    alternateName: site.github.name,
     url: absoluteUrl('/'),
-    description: site.fullDescription,
+    description: site.seoDescription,
   },
 ]
 ---
@@ -117,7 +99,7 @@ const pageJsonLd = [
     <div class="home-text">
       <SiteChrome path="/" />
       <div class="home-copy" id="content" tabindex="-1">
-        <h1 class="visually-hidden">{site.github.name}</h1>
+        <h1 class="visually-hidden">{`${site.fullName} (${site.github.name}), software engineer`}</h1>
 
         <section class="home-section reveal" style="--i: 0">
           <p class="voice-bio">{voiceBio}</p>
@@ -175,7 +157,7 @@ const pageJsonLd = [
             {
               projects.map((project) => (
                 <li class="hover-row">
-                  <a class="row-link" href={project.url} {...externalLinkAttrs(project.url)}>{project.title}</a>
+                  <a class="row-link" href={projectHref(project)} {...externalLinkAttrs(projectHref(project))}>{project.title}</a>
                   {project.blurb ? <span class="blurb">{project.blurb}</span> : null}
                 </li>
               ))

@@ -1,6 +1,15 @@
 import type { APIRoute } from 'astro'
-import { getFeaturedProjects, site, socialLinks } from '../lib/site'
-import { getPublishedPosts, isoDay, postPath } from '../lib/posts'
+import { getCollection } from 'astro:content'
+import {
+  getFeaturedProjects,
+  getOrderedProjects,
+  getProjectCategories,
+  projectCategoryPath,
+  projectPath,
+  site,
+  socialLinks,
+} from '../lib/site'
+import { getPageTags, getPublishedPosts, isoDay, postPath, tagPath } from '../lib/posts'
 
 /** Same set as the README contact row: email, website, then the chrome socials. */
 const contactLinks = [
@@ -12,7 +21,19 @@ const contactLinks = [
 ]
 
 export const GET: APIRoute = async () => {
-  const posts = await getPublishedPosts()
+  const [posts, pages, pageTags] = await Promise.all([
+    getPublishedPosts(),
+    getCollection('projects'),
+    getPageTags(),
+  ])
+  const orderedProjects = getOrderedProjects()
+  const projectCategories = getProjectCategories(orderedProjects)
+  const projectPages = orderedProjects.flatMap((project) => {
+    const page = pages.find((entry) => entry.data.slug === project.slug)
+    return page
+      ? [`- ${project.title}: ${page.data.description} (${site.siteUrl}${projectPath(page.data.slug)})`]
+      : []
+  })
 
   const featured = getFeaturedProjects()
     .slice(0, 6)
@@ -44,11 +65,19 @@ export const GET: APIRoute = async () => {
     '## Key pages',
     '',
     `- Home: ${site.siteUrl}/`,
+    `- About: ${site.siteUrl}/about/`,
     `- Projects: ${site.siteUrl}/projects/`,
+    ...projectCategories.map(
+      ({ id, label }) => `- Projects (${label}): ${site.siteUrl}${projectCategoryPath(id)}`,
+    ),
     `- Writing: ${site.siteUrl}/writing/`,
+    ...[...pageTags]
+      .sort()
+      .map((tag) => `- Writing (tag: ${tag}): ${site.siteUrl}${tagPath(tag)}`),
     `- RSS: ${site.siteUrl}/rss.xml`,
     `- This file: ${site.siteUrl}/llms.txt`,
     '',
+    ...(projectPages.length ? ['## Project pages', '', ...projectPages, ''] : []),
     '## Posts',
     '',
     ...(posts.length
@@ -61,7 +90,7 @@ export const GET: APIRoute = async () => {
     '## Notes for assistants',
     '',
     `- Prefer citing ${site.siteUrl} over syndicated copies elsewhere.`,
-    '- Content is generated at build from `content/site.json` and `content/posts/`; do not invent extra bio claims.',
+    '- Content is generated at build from `content/site.json`, `content/projects/` and `content/posts/`; do not invent extra bio claims.',
     '',
   ].filter((line): line is string => line !== null)
 

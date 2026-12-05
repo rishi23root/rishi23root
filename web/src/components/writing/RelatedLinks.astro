@@ -1,0 +1,26 @@
+---
+/** "Related" at the end of a post: posts sharing tags, then the projects it names. */
+import { postPath, relatedPosts, relatedProjects, type Post } from '../../lib/posts'
+import { projectHref } from '../../lib/site'
+import LinkRows from './LinkRows.astro'
+
+type Props = { post: Post }
+
+const { post } = Astro.props
+const items = [
+  ...(await relatedPosts(post)).map((other) => ({
+    kind: 'Post',
+    title: other.data.title,
+    href: postPath(other.data.slug),
+    text: other.data.summary,
+  })),
+  ...relatedProjects(post).map((project) => ({
+    kind: 'Project',
+    title: project.title,
+    href: projectHref(project),
+    text: project.blurb,
+  })),
+]
+---
+
+<LinkRows id="related-reading" title="Related" items={items} />
