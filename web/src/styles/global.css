@@ -1627,6 +1627,7 @@ html[data-theme] body:has(.lost) :is(.wordmark, .menu-toggle, .nav a, .theme-tog
   font: inherit;
   font-size: 0.875rem;
   line-height: 1;
+  text-decoration: none;
   white-space: nowrap;
   user-select: none;
   -webkit-user-select: none;

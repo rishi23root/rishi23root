@@ -2,6 +2,7 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import PageIntro from '../../../components/PageIntro.astro'
 import PostList from '../../../components/writing/PostList.astro'
+import TagFilterBar from '../../../components/writing/TagFilterBar.astro'
 import { getPageTags, getRenderablePosts, tagPath, type Post } from '../../../lib/posts'
 import { absoluteUrl, site } from '../../../lib/site'
 
@@ -35,9 +36,10 @@ const jsonLd = {
 >
   <div class="page blog-page page-listing">
     <PageIntro eyebrow="Tag" title={tag}>
-      Posts tagged “{tag}”, newest first. <a href="/writing/">All writing</a>
+      Posts tagged “{tag}”, newest first.
     </PageIntro>
 
+    <TagFilterBar activeTag={tag} />
     <PostList posts={posts} />
   </div>
 </BaseLayout>

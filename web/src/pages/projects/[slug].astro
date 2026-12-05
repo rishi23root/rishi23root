@@ -61,6 +61,8 @@ const railHeadings = [
   title={project.title}
   description={d.description}
   path={path}
+  image={project.image}
+  imageAlt={project.image ? project.imageAlt : undefined}
   jsonLd={projectJsonLd(project, d.summary)}
 >
   <noscript slot="head">

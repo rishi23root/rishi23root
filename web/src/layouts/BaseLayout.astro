@@ -13,10 +13,13 @@ type Props = {
   publishedTime?: Date | string
   modifiedTime?: Date | string
   image?: string
+  imageAlt?: string
   /** e.g. `noindex` for unlisted pages like /mood */
   robots?: string
   jsonLd?: Record<string, unknown> | Record<string, unknown>[]
 }
+
+const DEFAULT_OG_ALT = 'Rishabh (rishi23root): software engineer, AI, SaaS and automation'
 
 const {
   title,
@@ -26,6 +29,7 @@ const {
   publishedTime,
   modifiedTime,
   image = '/og-default.png',
+  imageAlt = DEFAULT_OG_ALT,
   robots,
   jsonLd,
 } = Astro.props
@@ -66,7 +70,7 @@ const isHome = path === '/'
     <meta property="og:image" content={ogImage} />
     {image === '/og-default.png' ? <meta property="og:image:width" content="1200" /> : null}
     {image === '/og-default.png' ? <meta property="og:image:height" content="630" /> : null}
-    <meta property="og:image:alt" content="Rishabh (rishi23root): software engineer, AI, SaaS and automation" />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta property="og:site_name" content={site.fullName} />
     {
       published ? (
@@ -79,7 +83,7 @@ const isHome = path === '/'
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-    <meta name="twitter:image:alt" content="Rishabh (rishi23root): software engineer, AI, SaaS and automation" />
+    <meta name="twitter:image:alt" content={imageAlt} />
 
     {
       jsonLdBlocks.map((block) => (

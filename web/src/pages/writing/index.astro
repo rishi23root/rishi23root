@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import PageIntro from '../../components/PageIntro.astro'
 import PostList from '../../components/writing/PostList.astro'
+import TagFilterBar from '../../components/writing/TagFilterBar.astro'
 import { getRenderablePosts } from '../../lib/posts'
 
 const posts = await getRenderablePosts()
@@ -15,7 +16,10 @@ const posts = await getRenderablePosts()
 
     {
       posts.length ? (
-        <PostList posts={posts} />
+        <>
+          <TagFilterBar />
+          <PostList posts={posts} />
+        </>
       ) : (
         <p class="empty">No posts yet.</p>
       )

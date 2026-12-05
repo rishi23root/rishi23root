@@ -1,0 +1,43 @@
+---
+/** Tag filter bar for `/writing/` and `/writing/tags/<tag>/`, matching `/projects/`. */
+import { getPageTags, getRenderablePosts, tagPath } from '../../lib/posts'
+
+type Props = { activeTag?: string }
+
+const { activeTag } = Astro.props
+const [posts, pageTags] = await Promise.all([getRenderablePosts(), getPageTags()])
+const tags = [...pageTags]
+  .map((tag) => ({
+    tag,
+    count: posts.filter((post) => post.data.tags.includes(tag)).length,
+  }))
+  .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+---
+
+{
+  tags.length ? (
+    <nav class="project-filters reveal" style="--i: 1" aria-label="Filter writing by tag">
+      <div class="project-cat-bar">
+        <a
+          class:list={['project-cat', !activeTag && 'is-active']}
+          href="/writing/"
+          aria-current={!activeTag ? 'page' : undefined}
+        >
+          All<span class="project-cat-count">{posts.length}</span>
+        </a>
+        {tags.map(({ tag, count }) => {
+          const isCurrent = tag === activeTag
+          return (
+            <a
+              class:list={['project-cat', isCurrent && 'is-active']}
+              href={tagPath(tag)}
+              aria-current={isCurrent ? 'page' : undefined}
+            >
+              {tag}<span class="project-cat-count">{count}</span>
+            </a>
+          )
+        })}
+      </div>
+    </nav>
+  ) : null
+}
