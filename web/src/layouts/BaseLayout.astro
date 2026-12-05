@@ -20,7 +20,7 @@ type Props = {
 
 const {
   title,
-  description = site.fullDescription,
+  description = site.seoDescription,
   path = '/',
   type = 'website',
   publishedTime,
@@ -30,7 +30,7 @@ const {
   jsonLd,
 } = Astro.props
 
-const pageTitle = title ? `${title} · ${site.github.name}` : site.github.name
+const pageTitle = title ? `${title} · ${site.github.name}` : site.seoTitle
 const canonical = absoluteUrl(path)
 const ogImage = absoluteUrl(image)
 const published = publishedTime ? new Date(publishedTime).toISOString() : undefined
@@ -67,7 +67,7 @@ const isHome = path === '/'
     {image === '/og-default.png' ? <meta property="og:image:width" content="1200" /> : null}
     {image === '/og-default.png' ? <meta property="og:image:height" content="630" /> : null}
     <meta property="og:image:alt" content="Rishabh (rishi23root): software engineer, AI, SaaS and automation" />
-    <meta property="og:site_name" content={site.github.name} />
+    <meta property="og:site_name" content={site.fullName} />
     {
       published ? (
         <meta property="article:published_time" content={published} />
