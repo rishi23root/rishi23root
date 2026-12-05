@@ -288,12 +288,12 @@ Across the rest of the site:
 
 | Metric | Before | After | Change |
 | --- | --- | --- | --- |
-| Home JavaScript, desktop | 75.3 KB | 7.9 KB | **−67.4 KB (−90%)** |
-| Home total, desktop (depends on which moods are drawn) | 243.4 KB | 137.8 KB | **−105.6 KB (−43%)** |
-| All mood images | 409 KB | 276 KB | **−133 KB (−33%)** |
-| `/projects/` largest contentful paint, desktop | 980 ms | 800 ms | **−180 ms (−18%)** |
-| `/projects/` largest contentful paint, phone | 972 ms | 456 ms | **−516 ms (−53%)** |
-| Click to next page, 10-minute cache lifetime | 233–353 ms | 91–202 ms | **−135 to −152 ms** **(−42 to −62%)** |
+| Home JavaScript, desktop | 75.3 KB | 7.9 KB | **−90%** |
+| Home total, desktop (depends on which moods are drawn) | 243.4 KB | 137.8 KB | **−43%** |
+| All mood images | 409 KB | 276 KB | **−33%** |
+| `/projects/` largest contentful paint, desktop | 980 ms | 800 ms | **−18%** |
+| `/projects/` largest contentful paint, phone | 972 ms | 456 ms | **−53%** |
+| Click to next page, 10-minute cache lifetime | 233–353 ms | 91–202 ms | **−42 to −62%** |
 
 **What changed:** the home mood plate is now plain TypeScript, loaded on desktop only, so no React reaches the browser. Most mood images are served as AVIF with a WebP fallback, moods rotate in the order I list them instead of a shuffle bag, the first row of project images loads eagerly, same-site links are prefetched on hover and touch, and Cloudflare caches pages at the edge ([issue #139](https://github.com/rishi23root/rishi23root/issues/139)).
 
