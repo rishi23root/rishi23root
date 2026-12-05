@@ -48,9 +48,10 @@ const pageJsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: site.github.name,
+    name: site.fullName,
+    alternateName: site.github.name,
     url: absoluteUrl('/'),
-    description: site.fullDescription,
+    description: site.seoDescription,
   },
 ]
 ---
@@ -117,7 +118,7 @@ const pageJsonLd = [
     <div class="home-text">
       <SiteChrome path="/" />
       <div class="home-copy" id="content" tabindex="-1">
-        <h1 class="visually-hidden">{site.github.name}</h1>
+        <h1 class="visually-hidden">{`${site.fullName} (${site.github.name}), software engineer`}</h1>
 
         <section class="home-section reveal" style="--i: 0">
           <p class="voice-bio">{voiceBio}</p>
