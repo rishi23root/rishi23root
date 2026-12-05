@@ -300,7 +300,9 @@ I made the site faster after writing everything above. Here is what changed:
 
 These are lab runs on a local preview with a throttled connection (150 ms latency, 9 Mbps, 4x CPU), median of 5, not the live site; the click row used a small local static server that set the 10-minute lifetime, and the full tables are in [pull request #141](https://github.com/rishi23root/rishi23root/pull/141).
 
-Some things got worse. The load event is 80 to 145 ms later on most pages, and other pages are up to about 2 KB heavier from the prefetch script. Without a cache lifetime, prefetching didn't make navigation any faster, and phone taps came out 12 to 32 ms slower.
+Unlike the figures earlier in this section, the home size rows count compressed bytes on the wire, headers included, and 1 KB here is 1,000 bytes. The image row is file size in the same unit, so the seven stills listed above as ~399.7 KB show up here as 409 KB.
+
+Some things got worse. The load event is 80 to 145 ms later on most pages, and every page except the desktop home is up to about 2 KB heavier from the prefetch script. Without a cache lifetime, prefetching didn't make navigation any faster, and phone taps came out 12 to 32 ms slower.
 
 ## What I recommend
 
