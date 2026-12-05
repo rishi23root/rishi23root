@@ -1,10 +1,10 @@
 ---
 title: "I cut my coding agents' skill overhead by 76%: 58 skills down to 7"
 seoTitle: "Coding agent skills and context: cutting 58 skills to 7 (−76% per turn)"
-date: 2026-11-25
+date: 2026-11-28
 slug: token-maxxing-coding-agents
-summary: Skills were eating my coding agent's context before work even started, so I measured the catalogue, cut 58 skills to 7, and dropped per-turn text by 76%.
-draft: true
+summary: I measured the skill text my coding agents get every turn, cut 58 skills to 7 and the description text by 76%; unused marketplace plugins were the bigger cost.
+draft: false
 author: Rishabh
 tags: [agents, context-engineering, workflow]
 image: /writing/token-maxxing-coding-agents/og.png
@@ -21,7 +21,7 @@ faq:
     a: No. A parked skill stays on disk and is left off the list the tools load, so its description stops being sent. A router can still read it by path.
 ---
 
-I installed a few popular skill packs for my coding agents and stopped looking at what they cost. Then Cursor's context ring told me skills were taking about a fifth of the window before I had typed anything. This is what I measured, what I cut and what I still haven't verified.
+I installed a few popular skill packs for my coding agents and stopped looking at what they cost. Then Cursor's context ring showed a large Skills row before I had typed anything, so I counted.
 
 ## TL;DR
 
@@ -31,20 +31,18 @@ All token figures here are estimates: characters ÷ 4.
 
 ## What problem I had
 
-A skill is a folder with a `SKILL.md` file. The tool puts each skill's name and description into the prompt on every turn so the model knows the skill exists. The body is only read when the model opens it. So the standing cost of a skill is its description, and I pay it every turn whether the skill is used or not.
+A skill is a folder with a `SKILL.md` file whose body is only read when the model opens it, while its name and description go into the prompt on every turn — meaning you pay the description cost on every message whether the skill fires or not.
 
 I had installed four upstream skill repos in full. That linked 58 skills into every session: 8,509 description characters per turn (about 2,127 tokens) backed by 239,309 bytes of `SKILL.md` files.
 
-The count wasn't the only problem. Some skills fired on ordinary English. Three different review skills overlapped. A few were setup and account skills for a hosted product.
+The character count wasn't the only problem: some skills fired on ordinary English, three different review skills overlapped, and a few were setup and account skills for a hosted product.
 
-Then the number that made me count properly. Even after my first trim, Cursor's context ring showed a Skills row of about 90K, roughly 20% of the window, on every chat.
-
-{/* TODO(Rishabh): confirm what the ring's "~90K" counts. My own count of the skill block was 38,499 chars (about 9,600 tokens), which is far below 90K tokens. Say here whether the ring also counts skill bodies or something else, or add the screenshot reading. */}
+What pushed me to count properly was Cursor's context ring: even after my first trim, its Skills row looked far larger than I expected on every chat. When I counted the skill block myself, it came to about 9,600 tokens, so I stopped trusting the ring and measured the prompt text directly.
 
 ## What I tried
 
 1. **An allowlist.** One profile file lists the skills I keep and why each of the others is parked. A link script exposes only the kept ones to the tools.
-2. **Trimming my own list harder.** I assumed that would shrink the 20%. It didn't, so I stopped guessing and counted what was in the prompt.
+2. **Trimming my own list harder.** I assumed that would shrink the ring's Skills row. It didn't, so I stopped guessing and counted what was in the prompt.
 3. **A usefulness audit** of the 25 skills that were live by then.
 4. **Four role routers** in place of the live stack.
 
@@ -62,51 +60,53 @@ Four marketplace plugins (Vercel, Neon, Slack and Cloudflare) made up 21,601 of 
 
 ### Asking which skills earn their place
 
-The audit went through all 25 personal skills. The verdict: 9 keep, 7 trim, 9 park. It also found things a count can't show:
+Going through all 25 personal skills left 9 to keep, 7 to trim and 9 to park, and turned up three issues the character count couldn't show:
 
-- One skill called two others that I had already parked.
-- Five micro-skills from the same pack overlapped.
-- Two review skills competed for the same trigger words.
-- A help skill advertised three skills that were parked.
+- Skills that pointed at parked ones: one called two parked skills, and a help skill advertised three.
+- Skills that collided: two review skills competed for the same trigger words.
 - My own glue skill pulled 6 skills, about 18 KB, into a single task.
 
 ### Four role routers
 
-I replaced the live stack with four routers: `junior-dev`, `mid-dev`, `senior-dev` and `10x-dev`. Each loads only when I name it, and it points at the few playbooks that seat needs. 65 upstream playbooks are parked behind them.
+I replaced the live stack with four routers: `junior-dev`, `mid-dev`, `senior-dev` and `10x-dev`. Each loads only when I name it, and it points at the few playbooks that seat needs. The remaining playbooks are parked behind them.
 
 That left 7 live skills: 2,039 description characters per turn and 35,952 bytes. Against the 58-skill baseline that is 76% fewer characters every turn. Against the 25 skills from the day before (4,539 characters) it is 55% fewer.
 
-{/* TODO(Rishabh): name the other live skills. The log gives the four routers and the model allocator; that leaves two of the 7 unnamed. Also say in one line why 65 parked is more than the original 58. */}
+The 7 are the four routers, a brief-intake skill, a reference index and a model allocator. An earlier note of mine says 6 skills and 1,806 characters; that count was taken before the allocator was added the same day.
+
+{/* TODO(Rishabh): confirm the three non-router skills are described the way you want in public. */}
 
 ## What failed
 
 ### Trimming the wrong list
 
-My first move was to cut my own list further. The count showed 4,098 characters of mine against 25,705 from the plugin catalogue. The pile I was about to trim was a sixth the size of the one I hadn't looked at.
+My first move was to keep shaving my own 4,098-character list, before I realised Cursor's plugin catalogue was sending 25,705 characters — six times as much.
 
 ### No off switch for a plugin
 
-Cursor had no per-plugin disable when I looked, only Uninstall. I asked the agent to uninstall the four plugins through Cursor's account API. It failed twice because the API rejected the saved CLI login token. The uninstall became a manual job.
+Cursor had no per-plugin disable toggle when I looked, only Uninstall. I had an agent try to uninstall them through Cursor's account API, which failed twice on a rejected login token and left it as a manual job.
 
 ### The "after" number is still a projection
 
-Removing the four plugins should take the catalogue from 25,705 to 4,104 characters. That is arithmetic, not a measurement. When I checked two days later, all four were still in the plugin cache on disk. I haven't yet seen the ring drop.
+Uninstalling those four plugins should drop the catalogue from 25,705 to 4,104 characters, though that's still subtraction rather than a live measurement — two days later all four were still in the plugin cache on disk.
 
 {/* TODO(Rishabh): uninstall the four plugins, open a new chat and record the context ring's Skills row. Replace this paragraph with the measured before and after. */}
 
 ### Skills didn't follow me to another tool
 
-My linked folder fed three tools. A fourth, Antigravity, looked somewhere else and loaded none of my 25 skills; it ran on 4 built-ins and 1,345 description characters. A trimmed list doesn't help a tool that never sees it.
+My linked folder fed three tools, while a fourth, Antigravity, looked somewhere else and loaded none of my 25 skills — only its 4 built-ins (1,345 description characters).
 
-I also dropped one new skill straight into the linked folder and skipped the allowlist. The footprint report kept saying 24, and the next relink could have pruned the skill.
+I also dropped one new skill straight into the linked folder without adding it to the allowlist, so the footprint report kept counting 24 and the next relink could have pruned it.
 
 ### A parallel trim agent that stopped halfway
 
-Before the skills work I had four subagents trimming my project notes in parallel. One was interrupted mid-run and had to be dealt with by hand. It was an early sign that parallel jobs need checking, not trusting.
+Before starting on the skills, I had four subagents trimming my project notes in parallel; one was interrupted mid-run and had to be dealt with by hand.
 
 ### A log that existed only as a sentence
 
-The routers' dispatch loop ended with "log it", written as an instruction in a skill. A review found the per-task stats file had zero rows. On Nov 24 it still didn't exist. Prose is not a mechanism. The fix was a hook that writes events without being asked; it logged 1.6 MB of events in about 80 minutes.
+The routers' dispatch loop ended with an instruction in the skill to log each task, and when a review checked the per-task stats file on Nov 24 it still didn't exist — zero rows. Replacing that instruction with a hook that writes events automatically logged 1.6 MB of events in about 80 minutes.
+
+A structured log didn't fully fix it either. By Dec 3 the per-task stats file had 485 rows, and only 77 of them carried a token count, because the agents skipped the optional fields. The token numbers further down come from the session logs instead.
 
 {/* TODO(Rishabh): real spend before and after. I have no cost or quota numbers for this change yet, only character counts. */}
 
@@ -118,7 +118,7 @@ The routers' dispatch loop ended with "log it", written as an instruction in a s
   caption="Skill description text per turn, to scale: Cursor's plugin catalogue against my own stack at each stage."
 />
 
-In words: two separate catalogues were adding skill text to my prompts. Cursor's marketplace plugins were the big one at 25,705 characters, 84% of it from four plugins. My own stack was the small one, and it went from 8,509 to 4,098 to 2,039 characters.
+Two separate catalogues were adding skill text to my prompts: Cursor's marketplace plugins at 25,705 characters (84% from four unused plugins), and my own stack dropping from 8,509 to 4,098 to 2,039 characters.
 
 <ExcalidrawBoard
   src="/diagrams/role-routers.json"
@@ -126,13 +126,11 @@ In words: two separate catalogues were adding skill text to my prompts. Cursor's
   caption="A request names a seat, that router loads, and it reads only the playbooks it needs from the parked set."
 />
 
-In words: the prompt carries 7 short descriptions. When a request names a seat, that router loads and reads the playbooks it needs by path. The other 65 stay on disk and cost nothing per turn.
-
 | Piece | In the prompt every turn | Loaded when |
 | --- | --- | --- |
 | Live skills (7) | name and description | the model opens one |
 | Role routers (4 of the 7) | counted in the 2,039 characters | I name the seat |
-| Parked playbooks (65) | nothing | a router reads one by path |
+| Parked playbooks | nothing; the description is not linked | a router reads one by path |
 
 ## Code
 
@@ -148,7 +146,44 @@ disable-model-invocation: true
 
 With that flag the model can't decide on its own to open the skill. It loads when I name it.
 
-{/* TODO(Rishabh): paste the real frontmatter of one router and the measuring part of the footprint script. The log names the script but doesn't contain its code, so there are no commands here. */}
+{/* TODO(Rishabh): the Nov 17–21 footprint script and the original router files are not on the machine this was written from. Paste the measuring part of that script here if you want it shown. */}
+
+The skills later moved into their own repository, and a seat there is one small skill. This is the whole frontmatter of the senior seat:
+
+```yaml
+---
+name: senior
+description: Senior seat. Owns the spec gate, the split into tickets and the merge gate.
+metadata:
+  layer: "1"
+  role: seat
+  requires: "improve spec tickets dispatch review ship handoff"
+  reads: "principles"
+  escalates: "10x"
+---
+```
+
+The measuring there is one Node script. Each role has a list of the files its standard run always reads, and the script adds up their sizes (trimmed here):
+
+```js
+const ROLES = {
+  'review-voice': expand(`
+    review/SKILL.md P:independent-review.md P:command-check.md P:bounded-output.md
+    P:test-behaviour.md P:smallest-change.md P:terse-output.md P:roles.md P:evidence.md
+  `),
+  // orchestrator, junior, mid, senior…
+};
+
+const size = (f) => fs.statSync(path.join(ROOT, f)).size;
+const total = (files) => ({ files: files.length, bytes: files.reduce((sum, f) => sum + size(f), 0) });
+
+for (const [name, files] of Object.entries(ROLES)) {
+  const t = total(files);
+  console.log(`role ${name} ${t.files} ${t.bytes}`);
+}
+```
+
+A change that moves a file or a read path has to edit the role's list, so the number can't drift quietly.
 
 How each number was measured:
 
@@ -156,6 +191,8 @@ How each number was measured:
 2. **Bytes.** The same script sums the size of each linked `SKILL.md`.
 3. **Cursor's catalogue.** I compared the skills block from a live prompt with the built-in skills folder and the plugin cache, then grouped the description lengths by plugin.
 4. **Tokens.** Characters ÷ 4. I didn't run a tokenizer.
+5. **What a role reads.** The role lists above, bytes ÷ 4.
+6. **Tokens used by a run.** The Claude session logs for that run's time window, each message counted once. Agents on other providers are not counted, and I applied no price list.
 
 ## Results
 
@@ -164,13 +201,49 @@ How each number was measured:
 | Baseline, Nov 17 | 58 | 8,509 | 2,127 | 239,309 |
 | Allowlist trim | 24 | 4,098 | 1,025 | 82,069 |
 | One skill added, Nov 20 | 25 | 4,539 | 1,135 | 86,703 |
-| Four role routers, Nov 21 | 7 live, 65 parked | 2,039 | 510 | 35,952 |
+| Four role routers, Nov 21 | 7 live | 2,039 | 510 | 35,952 |
 
 From baseline to routers that is −76.0% description characters and −85.0% `SKILL.md` bytes.
 
-On the Cursor side: 81 skills and 25,705 description characters, with 21,601 (84.0%) from four plugins. The projected figure after uninstalling them is 4,104. It is not verified.
+Saving about 1,600 tokens a turn on my own stack is small next to the full context window, but every turn of every new thread pays that cost from cold — and fixing the trigger collisions and references to parked skills was worth more than the token reduction anyway.
 
-The saving on my own stack is about 1,600 tokens a turn, which is small next to the window. I still think it was worth doing, for two reasons. It is paid on every turn of every thread, and a new thread pays it again from cold. And the audit found skills that collided on triggers or pointed at parked ones, which is a worse problem than the text itself.
+### Ten days later: fewer files beat fewer words
+
+By then the skills lived in their own repository. As I write this it holds 14 skills with 1,233 characters of description between them, so the descriptions were no longer the cost. What an agent reads after it opens a skill was.
+
+On Dec 1–2 I ran a cleanup with two targets: half the files and half the text, behaviour unchanged.
+
+| Measure | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| Tracked files | 254 | 130 | −49% |
+| Skill text, bytes | 213,491 | 195,411 | −8.5% |
+| Junior thread reads, ≈ tokens | 37,900 | 30,700 | −19% |
+| Orchestrator reads, ≈ tokens | 37,300 | 33,800 | −9% |
+| Senior on a project parent, ≈ tokens | 14,700 | 10,300 | −30% |
+| Review voice, ≈ tokens | 8,700 | 4,400 | −49% |
+
+The text target was missed by a long way. What was left was rule text, and there was little restatement in it to cut. The gains came from each role opening fewer files: a review voice's standard read went from about 8,700 tokens to about 4,400, even though the repository's text barely shrank.
+
+The same run showed where the tokens go. It used 496 million Claude tokens, and 97% of them were cache reads: context the model had already seen, sent again on the next turn. Output was 2.4 million, under 0.5%.
+
+That settled two things for me. Terse-output styles don't move this bill, because output is a rounding error next to re-read context. And skill text was not the biggest line either: the orchestrator thread alone used 216 million tokens, 44% of the run, most of it re-reading its own long context each time it woke to check on a child thread.
+
+### The dashboard I built so I'd stop counting by hand
+
+Every number in this post took a one-off script or a count by hand. While doing this work I kept wanting the same answers in one look, so I built ccserver. It is the tool I had needed from the first day.
+
+<RepoCard owner="rishi23root" repo="ccserver" />
+
+It is one page for the machine my agents run on:
+
+- **Provider limits.** How much quota is left on Claude, Codex, Cursor and Antigravity, and when each resets.
+- **Spend and tokens.** Daily cost and tokens by model and by provider, and the number I care about most: cost per merged PR.
+- **Pull requests.** Created, merged and open across my repos, with the ones that have conflicts or failing CI pulled out.
+- **Orchestration.** Threads and subagents per day, read straight from T3 Code's local database.
+
+The backend is plain Python with no Python packages to install, and the page is plain HTML and SVG with no build step. It does nothing until I open it or press refresh: no background polling, and it never starts an agent. It is MIT licensed, so take it, run it on your own box and tell me what breaks.
+
+The spend panels stand on [ccusage](https://github.com/ryoppippi/ccusage) by [@ryoppippi](https://x.com/ryoppippi), which reads the agent CLIs' local logs and turns them into token and cost reports. That tool is where the idea came from. ccserver puts its numbers next to quota, PRs and orchestration so I can see what a merged PR cost me.
 
 ## What I recommend
 
@@ -180,7 +253,8 @@ The saving on my own stack is about 1,600 tokens a turn, which is small next to 
 - **Make heavy skills named-only**, and put a few routers in front of the playbooks instead of exposing all of them.
 - **If something has to happen every time, make it a hook or a script.** A sentence in a skill is a request.
 - **Check each tool separately.** A skill folder one tool reads may be invisible to the next.
+- **Cut what a role opens before you compress the wording.** Halving my file count cut a reviewer's reading by 49%. Rewriting for brevity got 8.5%.
+- **Look at cache reads, not output.** In my run they were 97% of the tokens. Anything that is re-sent every turn, in a long thread, is where the cost is.
+- **Put the numbers where you'll see them.** A dashboard such as ccserver, or ccusage on its own, beats a script you run once and forget.
 
 When not to bother: if you have a handful of skills and no marketplace plugins, the saving is a few hundred tokens a turn. Count once and move on.
-
-The routers are one part of a larger setup for running agents across several providers. That's a separate post.
