@@ -118,6 +118,7 @@
     },
     {
       "title": "ccserver",
+      "slug": "ccserver",
       "repo": "rishi23root/ccserver",
       "image": "/projects/ccserver.webp",
       "imageAlt": "ccserver light-mode telemetry dashboard showing PRs merged, sub-agents, API spend, host RAM and storage, provider limits, orchestration trends, and PR growth",
