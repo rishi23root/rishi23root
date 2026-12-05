@@ -70,80 +70,88 @@ const tags = [...pageTags]
 
 <script is:inline>
   ;(() => {
-    const filtersRoot = document.querySelector('[data-writing-filters]')
-    const list = document.querySelector('[data-writing-list]')
-    if (!filtersRoot || !list) return
+    const init = () => {
+      const filtersRoot = document.querySelector('[data-writing-filters]')
+      const list = document.querySelector('[data-writing-list]')
+      if (!filtersRoot || !list) return
 
-    const searchInput = filtersRoot.querySelector('[data-writing-search]')
-    const items = Array.from(list.querySelectorAll('[data-writing-item]'))
-    const statusEl = document.querySelector('[data-writing-status]')
-    const statusText = document.querySelector('[data-writing-status-text]')
-    const emptyEl = document.querySelector('[data-writing-empty]')
-    const emptyText = document.querySelector('[data-writing-empty-text]')
-    const resetBtns = Array.from(document.querySelectorAll('[data-writing-reset]'))
-    const activeTag = filtersRoot.dataset.activeTag ?? ''
+      const searchInput = filtersRoot.querySelector('[data-writing-search]')
+      const items = Array.from(list.querySelectorAll('[data-writing-item]'))
+      const statusEl = document.querySelector('[data-writing-status]')
+      const statusText = document.querySelector('[data-writing-status-text]')
+      const emptyEl = document.querySelector('[data-writing-empty]')
+      const emptyText = document.querySelector('[data-writing-empty-text]')
+      const resetBtns = Array.from(document.querySelectorAll('[data-writing-reset]'))
+      const activeTag = filtersRoot.dataset.activeTag ?? ''
 
-    const params = new URLSearchParams(window.location.search)
-    let query = (params.get('q') ?? '').trim()
-    if (searchInput && query) searchInput.value = query
+      const params = new URLSearchParams(window.location.search)
+      let query = (params.get('q') ?? '').trim()
+      if (searchInput && query) searchInput.value = query
 
-    const syncUrl = () => {
-      const next = new URLSearchParams()
-      if (query) next.set('q', query)
-      const qs = next.toString()
-      const target = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
-      window.history.replaceState(null, '', target)
-    }
-
-    const apply = (updateUrl) => {
-      if (updateUrl) syncUrl()
-      const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
-      let shown = 0
-      for (const item of items) {
-        const haystack = item.dataset.search ?? ''
-        const match = tokens.every((token) => haystack.includes(token))
-        item.hidden = !match
-        if (match) shown++
+      const syncUrl = () => {
+        const next = new URLSearchParams()
+        if (query) next.set('q', query)
+        const qs = next.toString()
+        const target = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
+        window.history.replaceState(null, '', target)
       }
 
-      if (statusEl && statusText) {
-        statusEl.hidden = !tokens.length || shown === 0
-        const parts = [`${shown} of ${items.length}`]
-        if (activeTag) parts.push(activeTag)
-        if (tokens.length) parts.push(`\u201c${query}\u201d`)
-        statusText.textContent = parts.join(' \u00b7 ')
-      }
-      if (emptyEl) {
-        emptyEl.hidden = shown > 0
-        if (emptyText) {
-          const where = activeTag ? ` tagged \u201c${activeTag}\u201d` : ''
-          emptyText.textContent = `No posts match \u201c${query}\u201d${where}.`
+      const apply = (updateUrl) => {
+        if (updateUrl) syncUrl()
+        const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
+        let shown = 0
+        for (const item of items) {
+          const haystack = item.dataset.search ?? ''
+          const match = tokens.every((token) => haystack.includes(token))
+          item.hidden = !match
+          if (match) shown++
+        }
+
+        if (statusEl && statusText) {
+          statusEl.hidden = !tokens.length || shown === 0
+          const parts = [`${shown} of ${items.length}`]
+          if (activeTag) parts.push(activeTag)
+          if (tokens.length) parts.push(`\u201c${query}\u201d`)
+          statusText.textContent = parts.join(' \u00b7 ')
+        }
+        if (emptyEl) {
+          emptyEl.hidden = shown > 0
+          if (emptyText) {
+            const where = activeTag ? ` tagged \u201c${activeTag}\u201d` : ''
+            emptyText.textContent = `No posts match \u201c${query}\u201d${where}.`
+          }
         }
       }
-    }
 
-    searchInput?.addEventListener('input', () => {
-      query = searchInput.value.trim()
-      apply(true)
-    })
-
-    searchInput?.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && searchInput.value) {
-        searchInput.value = ''
-        query = ''
+      searchInput?.addEventListener('input', () => {
+        query = searchInput.value.trim()
         apply(true)
-      }
-    })
-
-    for (const btn of resetBtns) {
-      btn.addEventListener('click', () => {
-        query = ''
-        if (searchInput) searchInput.value = ''
-        apply(true)
-        searchInput?.focus()
       })
+
+      searchInput?.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && searchInput.value) {
+          searchInput.value = ''
+          query = ''
+          apply(true)
+        }
+      })
+
+      for (const btn of resetBtns) {
+        btn.addEventListener('click', () => {
+          query = ''
+          if (searchInput) searchInput.value = ''
+          apply(true)
+          searchInput?.focus()
+        })
+      }
+
+      apply(false)
     }
 
-    apply(false)
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init, { once: true })
+    } else {
+      init()
+    }
   })()
 </script>
