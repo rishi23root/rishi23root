@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro'
 import PageIntro from '../../components/PageIntro.astro'
 import {
   PROJECT_CATEGORIES,
+  absoluteUrl,
   assertValidProjects,
   externalLinkAttrs,
   getOrderedProjects,
@@ -10,6 +11,7 @@ import {
   isExternalHref,
   normalizeProjectTags,
   projectHostLabel,
+  projectHref,
 } from '../../lib/site'
 
 /** First row of cards (three columns on desktop): load these right away. */
@@ -34,14 +36,16 @@ const projects = ordered.map((project) => {
   const tags = normalizeProjectTags(project.tags)
   const cats = project.categories ?? []
   const host = projectHostLabel(project.url)
+  const href = projectHref(project)
   return {
     ...project,
     tags,
     cats,
     host,
+    href,
     monogram: monogram(project.title),
-    linkLabel: host.startsWith('github.com') ? 'GitHub' : 'Live site',
-    external: isExternalHref(project.url),
+    linkLabel: project.slug ? 'Read more' : host.startsWith('github.com') ? 'GitHub' : 'Live site',
+    external: isExternalHref(href),
     search: [
       project.title,
       project.blurb ?? '',
@@ -62,7 +66,7 @@ const itemListJsonLd = {
     '@type': 'ListItem',
     position: i + 1,
     name: project.title,
-    url: project.url,
+    url: project.slug ? absoluteUrl(project.href) : project.url,
   })),
 }
 ---
@@ -153,7 +157,7 @@ const itemListJsonLd = {
                       {project.cats.map((id) => categoryLabel.get(id) ?? id).join(' · ')}
                     </p>
                     <h2 class="project-card-title">
-                      <a class="row-link" href={project.url} {...externalLinkAttrs(project.url)}>
+                      <a class="row-link" href={project.href} {...externalLinkAttrs(project.href)}>
                         {project.title}
                       </a>
                     </h2>
@@ -163,7 +167,7 @@ const itemListJsonLd = {
                       {project.tags.length ? (
                         <span class="project-card-tags">{project.tags.join(' · ')}</span>
                       ) : null}
-                      <span class="project-card-link" title={project.host}>
+                      <span class="project-card-link" title={project.slug ? undefined : project.host}>
                         {project.linkLabel}
                         {project.external ? (
                           <svg class="project-card-arrow" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true">

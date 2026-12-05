@@ -1,0 +1,112 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import {
+  absoluteUrl,
+  assertProjectPages,
+  externalLinkAttrs,
+  getOrderedProjects,
+  normalizeProjectTags,
+  projectHostLabel,
+  projectJsonLd,
+  projectPath,
+  type Project,
+} from '../../lib/site'
+
+export async function getStaticPaths() {
+  const projects = getOrderedProjects()
+  const pages = await getCollection('projects')
+  assertProjectPages(
+    projects,
+    pages.map((page) => ({ slug: page.data.slug, file: page.filePath ?? page.id })),
+  )
+  return pages.map((page) => ({
+    params: { slug: page.data.slug },
+    props: { page, project: projects.find((project) => project.slug === page.data.slug)! },
+  }))
+}
+
+type Props = { page: CollectionEntry<'projects'>; project: Project }
+
+const { page, project } = Astro.props
+const { Content } = await render(page)
+const d = page.data
+const path = projectPath(d.slug)
+const tags = normalizeProjectTags(project.tags)
+const repoUrl = project.repo ? `https://github.com/${project.repo}` : undefined
+const links = [
+  repoUrl ? { label: 'Repository', href: repoUrl } : null,
+  project.url !== repoUrl ? { label: 'Live site', href: project.url } : null,
+].filter((link) => link !== null)
+---
+
+<BaseLayout
+  title={project.title}
+  description={d.description}
+  path={path}
+  jsonLd={projectJsonLd(project, d.summary)}
+>
+  <div class="page blog-page">
+    <article class="post project-page reveal" style="--i: 0">
+      <nav class="post-crumbs" aria-label="Breadcrumb">
+        <a href="/projects/">Projects</a>
+        <span aria-hidden="true">/</span>
+        <span class="post-crumbs-current" aria-current="page">{project.title}</span>
+      </nav>
+
+      <header class="post-header">
+        <h1>{project.title}</h1>
+        <p class="post-deck">{d.summary}</p>
+        {project.role ? <p class="post-meta">{project.role}</p> : null}
+        {
+          tags.length ? (
+            <ul class="post-tags" aria-label="Tags">
+              {tags.map((tag) => (
+                <li class="post-tag">{tag}</li>
+              ))}
+            </ul>
+          ) : null
+        }
+      </header>
+
+      <div class="prose post-body">
+        <Content />
+
+        <h2>Stack</h2>
+        <ul>
+          {d.stack.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+
+        <h2>Links</h2>
+        <ul>
+          {links.map((link) => (
+            <li>
+              {link.label}:{' '}
+              <a href={link.href} {...externalLinkAttrs(link.href)}>
+                {projectHostLabel(link.href)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {
+        d.faq.length ? (
+          <section class="post-faq" aria-labelledby="faq">
+            <h2 id="faq">FAQ</h2>
+            <dl>
+              {d.faq.map((f) => (
+                <div>
+                  <dt>{f.q}</dt>
+                  <dd>{f.a}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ) : null
+      }
+    </article>
+  </div>
+</BaseLayout>

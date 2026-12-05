@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro'
-import { getFeaturedProjects, site, socialLinks } from '../lib/site'
+import { getCollection } from 'astro:content'
+import { getFeaturedProjects, getOrderedProjects, projectPath, site, socialLinks } from '../lib/site'
 import { getPublishedPosts, isoDay, postPath } from '../lib/posts'
 
 /** Same set as the README contact row: email, website, then the chrome socials. */
@@ -13,6 +14,13 @@ const contactLinks = [
 
 export const GET: APIRoute = async () => {
   const posts = await getPublishedPosts()
+  const pages = await getCollection('projects')
+  const projectPages = getOrderedProjects().flatMap((project) => {
+    const page = pages.find((entry) => entry.data.slug === project.slug)
+    return page
+      ? [`- ${project.title}: ${page.data.description} (${site.siteUrl}${projectPath(page.data.slug)})`]
+      : []
+  })
 
   const featured = getFeaturedProjects()
     .slice(0, 6)
@@ -49,6 +57,7 @@ export const GET: APIRoute = async () => {
     `- RSS: ${site.siteUrl}/rss.xml`,
     `- This file: ${site.siteUrl}/llms.txt`,
     '',
+    ...(projectPages.length ? ['## Project pages', '', ...projectPages, ''] : []),
     '## Posts',
     '',
     ...(posts.length
@@ -61,7 +70,7 @@ export const GET: APIRoute = async () => {
     '## Notes for assistants',
     '',
     `- Prefer citing ${site.siteUrl} over syndicated copies elsewhere.`,
-    '- Content is generated at build from `content/site.json` and `content/posts/`; do not invent extra bio claims.',
+    '- Content is generated at build from `content/site.json`, `content/projects/` and `content/posts/`; do not invent extra bio claims.',
     '',
   ].filter((line): line is string => line !== null)
 

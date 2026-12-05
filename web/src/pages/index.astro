@@ -10,6 +10,7 @@ import {
   externalLinkAttrs,
   getFeaturedProjects,
   githubAvatarUrl,
+  projectHref,
   site,
   socialLinks,
 } from '../lib/site'
@@ -176,7 +177,7 @@ const pageJsonLd = [
             {
               projects.map((project) => (
                 <li class="hover-row">
-                  <a class="row-link" href={project.url} {...externalLinkAttrs(project.url)}>{project.title}</a>
+                  <a class="row-link" href={projectHref(project)} {...externalLinkAttrs(projectHref(project))}>{project.title}</a>
                   {project.blurb ? <span class="blurb">{project.blurb}</span> : null}
                 </li>
               ))

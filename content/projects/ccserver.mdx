@@ -1,0 +1,41 @@
+---
+slug: ccserver
+summary: ccserver is an on-demand telemetry dashboard for self-hosted AI coding workstations. It shows host health, provider usage limits, GitHub pull request velocity, T3 Code orchestration activity and ccusage token and spend analytics in one place, without launching agents or polling in the background. It is open source under the MIT license.
+description: ccserver is an open source, on-demand telemetry dashboard for self-hosted AI coding workstations, covering host health, provider limits, PRs and spend.
+stack:
+  - Python 3.10+ standard library (ThreadingHTTPServer, sqlite3)
+  - Vanilla ES modules, HTML and CSS with no build step
+  - Custom SVG charts
+  - systemd user service
+  - gh and ccusage as data sources
+  - Tailscale (optional) for private HTTPS access
+faq:
+  - q: Does ccserver poll in the background?
+    a: No. ccserver does nothing until you open the page or click Refresh, and idles at about 16 MB of RAM.
+  - q: What do I need to run ccserver?
+    a: Python 3.10 or newer is enough to start the server. The Machine & Services panel and the service installer need Linux, the spend panels need ccusage, and pull request data needs a signed-in GitHub CLI.
+  - q: What happens if an external tool is missing?
+    a: Only that tool's panels are affected. The server still starts and the rest keep working.
+---
+
+## The problem
+
+A self-hosted AI coding workstation has several things worth checking: host health, how much of each provider's usage limit is left, how pull requests are moving, what the agent orchestration is doing and what the tokens cost.
+
+ccserver is designed to answer that in a single two-second glance over Tailscale, without launching agents or polling in the background to do it.
+
+## Architecture
+
+A Python server serves a zero-build web frontend and a small JSON API. It binds to `127.0.0.1:2300` by default, and `tailscale serve` can expose it over HTTPS to your own tailnet only.
+
+Each source of data has its own collector:
+
+| Collector | What it reads |
+| --- | --- |
+| System | Uptime, load, RAM, disks and `systemd --user` services |
+| Limits | Antigravity, Claude, Codex and Cursor usage quotas |
+| GitHub PRs | `gh api graphql`, with history cached in a local SQLite file |
+| T3 Code sessions | T3 Code's SQLite database, opened read-only |
+| Spend | The output of `ccusage daily --json --by-agent` |
+
+A shared cache sits between the collectors and the API. Each collector has its own time to live, concurrent requests for the same data share one run, HTTP 429 responses back off exponentially, and snapshots are saved to disk so warm loads return in about 1 ms.

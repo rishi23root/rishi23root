@@ -38,4 +38,21 @@ const posts = defineCollection({
   }),
 })
 
-export const collections = { posts }
+/** One page per `content/site.json` project with a matching `slug`. */
+const projects = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: '../content/projects' }),
+  schema: z.object({
+    slug: z.string().regex(slugPattern, 'slug must be kebab-case'),
+    /** Answer-first "what it is", shown under the H1; also JSON-LD description. */
+    summary: z.string().refine((text) => {
+      const words = text.trim().split(/\s+/).length
+      return words >= 40 && words <= 70
+    }, 'summary must be 40 to 70 words'),
+    /** Meta description and llms.txt line. */
+    description: z.string().min(50).max(170),
+    stack: z.array(z.string().min(1)).min(1),
+    faq: z.array(faqItem).default([]),
+  }),
+})
+
+export const collections = { posts, projects }

@@ -18,6 +18,8 @@ export type Project = {
   order?: number
   repo?: string
   role?: string
+  /** Set when the project has a page: `content/projects/<slug>.mdx`. */
+  slug?: string
   featured?: boolean
   /** Top-level filter groups; ids from `PROJECT_CATEGORIES`. */
   categories?: string[]
@@ -64,6 +66,71 @@ export function assertValidProjects(projects: Project[]): void {
       }
     }
   }
+}
+
+export function projectPath(slug: string): string {
+  return `/projects/${slug}/`
+}
+
+/** Where a project's card or row links: its own page when it has one. */
+export function projectHref(project: Project): string {
+  return project.slug ? projectPath(project.slug) : project.url
+}
+
+/**
+ * Throws unless every project `slug` has exactly one page file of that name and
+ * every page file is claimed by a project, so no card links to a missing page.
+ */
+export function assertProjectPages(
+  projects: Project[],
+  pages: { slug: string; file: string }[],
+): void {
+  const slugs = projects.flatMap((project) => (project.slug ? [project.slug] : []))
+  for (const { slug, file } of pages) {
+    if (file.split('/').pop()!.replace(/\.mdx?$/, '') !== slug) {
+      throw new Error(`Project page slug "${slug}" must match its file name (${file})`)
+    }
+    if (slugs.filter((s) => s === slug).length !== 1) {
+      throw new Error(`Project page "${slug}" needs exactly one project with that slug in site.json`)
+    }
+  }
+  for (const slug of slugs) {
+    if (!pages.some((page) => page.slug === slug)) {
+      throw new Error(`Project slug "${slug}" has no content/projects/${slug}.mdx`)
+    }
+  }
+}
+
+/**
+ * JSON-LD for a project page. A public repo is `SoftwareSourceCode`, anything
+ * else `CreativeWork`. Only the "Author" role claims `author`.
+ */
+export function projectJsonLd(project: Project, description: string): Record<string, unknown>[] {
+  const url = absoluteUrl(projectPath(project.slug!))
+  const person = { '@type': 'Person', '@id': `${site.siteUrl}/#person`, name: site.name, url: site.siteUrl }
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': project.repo ? 'SoftwareSourceCode' : 'CreativeWork',
+      name: project.title,
+      description,
+      url,
+      mainEntityOfPage: url,
+      ...(project.repo
+        ? { codeRepository: `https://github.com/${project.repo}` }
+        : { sameAs: project.url }),
+      ...(project.role === 'Author' ? { author: person } : { contributor: person }),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: site.siteUrl },
+        { '@type': 'ListItem', position: 2, name: 'Projects', item: absoluteUrl('/projects/') },
+        { '@type': 'ListItem', position: 3, name: project.title, item: url },
+      ],
+    },
+  ]
 }
 
 /** Every category with its project count, in `PROJECT_CATEGORIES` order; empty ones dropped. */
