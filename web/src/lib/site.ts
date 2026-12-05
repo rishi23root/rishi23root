@@ -285,3 +285,22 @@ export const socialLinks: SocialLink[] = [
       'M12 2C7.58 2 4 2.9 4 4.5v3c0 1.6 3.58 2.5 8 2.5s8-.9 8-2.5v-3C20 2.9 16.42 2 12 2zm0 1.5c3.87 0 6.5.7 6.5 1.5S15.87 6.5 12 6.5 5.5 5.8 5.5 5 8.13 3.5 12 3.5zM4 9v3c0 1.6 3.58 2.5 8 2.5s8-.9 8-2.5V9c-1.3.9-4.2 1.5-8 1.5S5.3 9.9 4 9zm0 5v3c0 1.6 3.58 2.5 8 2.5s8-.9 8-2.5v-3c-1.3.9-4.2 1.5-8 1.5S5.3 14.9 4 14zm0 5v.5C4 21.1 7.58 22 12 22s8-.9 8-2.5V19c-1.3.9-4.2 1.5-8 1.5S5.3 19.9 4 19z',
   },
 ]
+
+/** The one `Person` node: home and `/about/` emit it, `/about/` is its `ProfilePage`. */
+export function personJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': `${site.siteUrl}/#person`,
+    name: site.name,
+    alternateName: site.github.name,
+    url: site.siteUrl,
+    email: site.contact.email,
+    description: site.fullDescription,
+    jobTitle: site.jobTitle,
+    knowsAbout: site.knowsAbout,
+    // Avatar for schema only — never rendered as an on-page <img>.
+    image: githubAvatarUrl(320),
+    sameAs: socialLinks.filter((link) => link.id !== 'email').map((link) => link.href),
+  }
+}

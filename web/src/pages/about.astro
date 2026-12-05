@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import PageIntro from '../components/PageIntro.astro'
+import {
+  absoluteUrl,
+  externalLinkAttrs,
+  getFeaturedProjects,
+  personJsonLd,
+  projectHref,
+  site,
+  socialLinks,
+} from '../lib/site'
+import { formatPostDate, getRenderablePosts, postPath } from '../lib/posts'
+
+const projects = getFeaturedProjects().slice(0, 5)
+const posts = (await getRenderablePosts()).slice(0, 5)
+
+const person = personJsonLd()
+const jsonLd = [
+  person,
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    url: absoluteUrl('/about/'),
+    mainEntity: { '@id': person['@id'] },
+  },
+]
+---
+
+<BaseLayout
+  title="About"
+  description={`About ${site.name} (${site.github.name}), a software engineer: what I work on, selected projects and writing, and how to get in touch.`}
+  path="/about/"
+  jsonLd={jsonLd}
+>
+  <div class="page blog-page">
+    <article class="post about-page">
+      <PageIntro eyebrow="About" title={`About ${site.name}`}>{site.voiceBio}</PageIntro>
+
+      <div class="prose reveal" style="--i: 1">
+        <h2>What I work on</h2>
+        <p>My focus is {site.focus}. Stack: {site.stackLine}.</p>
+        <ul>
+          {
+            site.capabilities.map((item) => (
+              <li>
+                <strong>{item.heading}:</strong> {item.body}
+              </li>
+            ))
+          }
+        </ul>
+
+        <h2>Experience and selected projects</h2>
+        <ul>
+          {
+            projects.map((project) => (
+              <li>
+                <a href={projectHref(project)} {...externalLinkAttrs(projectHref(project))}>
+                  {project.title}
+                </a>
+                : {project.blurb}{project.role ? ` (${project.role})` : ''}.
+              </li>
+            ))
+          }
+        </ul>
+        <p><a href="/projects/">All projects</a></p>
+
+        <h2>Writing</h2>
+        <ul>
+          {
+            posts.map((post) => (
+              <li>
+                <a href={postPath(post.data.slug)}>{post.data.title}</a> (
+                <time datetime={post.data.date.toISOString()}>{formatPostDate(post.data.date)}</time>
+                {post.data.draft ? ', draft' : ''})
+              </li>
+            ))
+          }
+        </ul>
+        <p><a href="/writing/">All writing</a></p>
+
+        <h2>Contact</h2>
+        <ul>
+          {
+            socialLinks.map((link) => (
+              <li>
+                <a href={link.href} {...externalLinkAttrs(link.href)}>
+                  {link.id === 'email' ? site.contact.email : link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </article>
+  </div>
+</BaseLayout>

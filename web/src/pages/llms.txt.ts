@@ -52,6 +52,7 @@ export const GET: APIRoute = async () => {
     '## Key pages',
     '',
     `- Home: ${site.siteUrl}/`,
+    `- About: ${site.siteUrl}/about/`,
     `- Projects: ${site.siteUrl}/projects/`,
     `- Writing: ${site.siteUrl}/writing/`,
     `- RSS: ${site.siteUrl}/rss.xml`,

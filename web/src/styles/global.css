@@ -2022,10 +2022,10 @@ html[data-theme='dark'] .project-plate img {
   width: 100%;
 }
 
-/* Project pages have no rail: chrome and main shrink to the article, like a
-   post without a TOC. */
-body:has(.project-page) .chrome-bar .chrome,
-body:has(.project-page) .shell-inner > main {
+/* Project and About pages have no rail: chrome and main shrink to the article,
+   like a post without a TOC. */
+body:has(.project-page, .about-page) .chrome-bar .chrome,
+body:has(.project-page, .about-page) .shell-inner > main {
   max-width: var(--article-max);
 }
 
@@ -2080,6 +2080,20 @@ body:has(.project-page) .shell-inner > main {
 
 .post-meta {
   margin-top: var(--space-5);
+}
+
+.post-meta a {
+  color: var(--fg);
+  text-decoration-color: var(--link-line);
+  text-underline-offset: 0.18em;
+}
+
+.post-meta a:hover {
+  text-decoration-color: currentColor;
+}
+
+.about-page .prose {
+  margin-top: var(--space-6);
 }
 
 .post-tags {
