@@ -1,0 +1,10 @@
+---
+/** MDX: <Update date="5 December 2026">…</Update>: text added after a post was published */
+type Props = { date: string }
+const { date } = Astro.props
+---
+
+<aside class="update" aria-label={`Update, ${date}`}>
+  <p class="update-label"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8Z" /></svg>Updated {date}</p>
+  <div class="update-body"><slot /></div>
+</aside>

@@ -2,7 +2,7 @@
 title: How I run my GitHub README and Astro site from one content folder
 seoTitle: "One content folder for a GitHub README and Astro site"
 date: 2026-11-14
-updated: 2026-11-28
+updated: 2026-12-05
 slug: how-this-site-works
 summary: One content folder feeds both my GitHub profile README and this Astro site, with build-time SVG diagrams, zero React on posts, and generated feeds that cannot drift.
 draft: false
@@ -28,6 +28,12 @@ This repo solves that by putting all the words in one plain `content/` folder an
 ## TL;DR
 
 <Callout tone="answer">Put your bio, projects, and posts in one plain `content/` folder and let each surface render them its own way. Here `content/site.json` and `content/posts/` feed both my GitHub README and this Astro site; JavaScript is opt-in per page; Excalidraw diagrams bake to static SVG at build time; and RSS, `llms.txt`, the sitemap, and structured data all generate from the same files.</Callout>
+
+<Update date="5 December 2026">
+
+I reworked the home page for speed after writing this post. The passages below about the React island and the shuffle bag describe the site as it was then; [the speed pass update](#update-december-2026-a-speed-pass) says what changed.
+
+</Update>
 
 Short on time? Jump straight to [What worked](#what-worked) or [What I recommend](#what-i-recommend). Here for the war stories? Start with [What failed](#what-failed).
 
@@ -106,7 +112,7 @@ Plain links get a lighter touch. Hover [this site's repository](https://github.c
 
 ### Quiet extras: command palette and flash-free themes
 
-Press <kbd>Cmd</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>K</kbd>, or <kbd>?</kbd> anywhere to open a command palette for pages, posts, socials, and theme switching. There's no button cluttering the header—just a 3.6 KB listener on every page that lazy-loads the 5.4 KB palette on first open. Two-key chords (<kbd>G</kbd> then <kbd>W</kbd> for Writing) work without loading the palette at all.
+Press <kbd>Cmd</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>K</kbd>, or <kbd>?</kbd> anywhere to open a command palette for pages, posts, socials, and theme switching. There's no button cluttering the header—just a 3.8 KB listener on every page that lazy-loads the 5.4 KB palette on first open. Two-key chords (<kbd>G</kbd> then <kbd>W</kbd> for Writing) work without loading the palette at all.
 
 Pages default to dark. A tiny inline script in `<head>` restores a saved light preference before first paint so there's never a flash of the wrong theme, and everything with colour—diagrams included—keys off `data-theme` on `<html>`.
 
@@ -264,17 +270,38 @@ Measured from `web/dist/` after `npm run build:web` and the browser's network pa
 | Metric | Live Excalidraw canvas (before) | Build-time baked SVG (now) |
 | --- | --- | --- |
 | Editor CSS on posts | ~145 KB | 0 KB |
-| Client JS for boards | React + Excalidraw bundle | 7.6 KB inline pan/zoom (2.3 KB gzipped) |
+| Client JS for boards | React + Excalidraw bundle | 7.9 KB inline pan/zoom (2.3 KB gzipped) |
 | Font-subsetting worker | ~1.8 MB + CDN font fetch | 0 KB (24.4 KB Latin WOFF2 self-hosted) |
 | Initial paint | Empty whiteboard flash | Immediate SVG in HTML, works without JS |
 
 Across the rest of the site:
 
 - **One commit updates both surfaces.** Changing my bio or publishing a post refreshes the site and the GitHub README on push to `master`, with no manual copy step.
-- **Posts ship zero React.** A plain post loads only two small scripts—the table-of-contents rail (9.1 KB / 3.8 KB gzipped) and the command-palette listener (3.6 KB / 1.6 KB gzipped)—and never references the 207.8 KB (64.3 KB gzipped) React chunk. The shared stylesheet is 43.9 KB (9.4 KB gzipped), and the home page HTML is 27.3 KB (8.6 KB gzipped).
-- **GitHub cards ship zero JS.** They're plain HTML built at deploy time; hover previews add a 2.7 KB inline script (1.2 KB gzipped) only on posts that actually link to a repo or PR.
-- **Phones pay nothing for desktop mood images.** The seven stills total ~400 KB; desktop downloads one up front and prefetches one when idle, while mobile downloads zero.
+- **Posts ship zero React.** A plain post loads only two small scripts—the table-of-contents rail (9.1 KB / 3.8 KB gzipped) and the command-palette listener (3.8 KB / 1.7 KB gzipped)—and never references the 207.8 KB (64.3 KB gzipped) React chunk. The shared stylesheet is 48.5 KB (10.3 KB gzipped), and the home page HTML is 30.2 KB (9.2 KB gzipped).
+- **GitHub cards ship zero JS.** They're plain HTML built at deploy time; hover previews add a 4.3 KB inline script (2.0 KB gzipped) only on posts that actually link to a repo or PR.
+- **Phones pay nothing for desktop mood images.** The seven stills total ~399.7 KB; desktop downloads one up front and prefetches one when idle, while mobile downloads zero.
 - **Feeds and drafts can't drift.** RSS, `llms.txt`, [the sitemap](/sitemap-index.xml), JSON-LD, and the README all read from the same `draft` flag and frontmatter, so a draft never leaks and metadata never falls behind.
+
+<Update date="5 December 2026">
+
+### Update, December 2026: a speed pass
+
+| Metric | Before | After | Change |
+| --- | --- | --- | --- |
+| Home JavaScript, desktop | 75.3 KB | 7.9 KB | **−90%** |
+| Home total, desktop (depends on which moods are drawn) | 243.4 KB | 137.8 KB | **−43%** |
+| All mood images | 409 KB | 276 KB | **−33%** |
+| `/projects/` largest contentful paint, desktop | 980 ms | 800 ms | **−18%** |
+| `/projects/` largest contentful paint, phone | 972 ms | 456 ms | **−53%** |
+| Click to next page, 10-minute cache lifetime | 233–353 ms | 91–202 ms | **−42 to −62%** |
+
+**What changed:** the home mood plate is now plain TypeScript, loaded on desktop only, so no React reaches the browser. Most mood images are served as AVIF with a WebP fallback, moods rotate in the order I list them instead of a shuffle bag, the first row of project images loads eagerly, same-site links are prefetched on hover and touch, and Cloudflare caches pages at the edge ([issue #139](https://github.com/rishi23root/rishi23root/issues/139)).
+
+**What got worse:** the load event is 80 to 145 ms later on most pages, and every page I measured except the desktop home is up to about 2 KB heavier from the prefetch script (so a plain post now loads three small scripts instead of the two listed above: the rail, the command-palette listener, and the prefetch script). Without a cache lifetime, prefetching didn't make navigation any faster, and phone taps came out 12 to 32 ms slower.
+
+<p class="update-foot">Lab runs on a throttled local preview (150 ms latency, 9 Mbps, 4x CPU), median of 5, not the live site; the click row used a local static server with a 10-minute cache lifetime. Home sizes are compressed bytes on the wire, the image row is file size, and 1 KB is 1,000 bytes, so the stills listed above as ~399.7 KB read as 409 KB. Full tables are in <a href="https://github.com/rishi23root/rishi23root/pull/141">pull request #141</a>.</p>
+
+</Update>
 
 ## What I recommend
 

@@ -1,0 +1,352 @@
+---
+/** Shared projects filter bar (path-based categories + ?q= search) and card grid. */
+import {
+  PROJECT_CATEGORIES,
+  externalLinkAttrs,
+  getProjectCategories,
+  isExternalHref,
+  normalizeProjectTags,
+  projectCategoryPath,
+  projectHostLabel,
+  projectHref,
+  type Project,
+  type ProjectCategoryId,
+} from '../../lib/site'
+
+type Props = {
+  allProjects: Project[]
+  visibleProjects: Project[]
+  activeCategory?: ProjectCategoryId
+}
+
+const { allProjects, visibleProjects, activeCategory } = Astro.props
+
+/** First row of cards (three columns on desktop): load these right away. */
+const EAGER_IMAGES = 3
+
+const categoryLabel = new Map<string, string>(PROJECT_CATEGORIES.map(({ id, label }) => [id, label]))
+const categories = getProjectCategories(allProjects)
+const activeLabel = activeCategory ? (categoryLabel.get(activeCategory) ?? activeCategory) : ''
+
+/** Decorative plate letters: first character of the first two words, case kept. */
+const monogram = (title: string) =>
+  title
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => [...word][0])
+    .join('')
+
+const projects = visibleProjects.map((project) => {
+  const tags = normalizeProjectTags(project.tags)
+  const cats = project.categories ?? []
+  const host = projectHostLabel(project.url)
+  const href = projectHref(project)
+  return {
+    ...project,
+    tags,
+    cats,
+    host,
+    href,
+    monogram: monogram(project.title),
+    linkLabel: project.slug ? 'Read more' : host.startsWith('github.com') ? 'GitHub' : 'Live site',
+    external: isExternalHref(href),
+    search: [
+      project.title,
+      project.blurb ?? '',
+      project.role ?? '',
+      host,
+      ...tags,
+      ...cats.map((id) => categoryLabel.get(id) ?? id),
+    ]
+      .join(' ')
+      .toLowerCase(),
+  }
+})
+---
+
+<noscript><style>[data-project-search-wrap]{display:none}</style></noscript>
+
+{
+  allProjects.length ? (
+    <>
+      <div class="project-filters reveal" style="--i: 1" data-project-filters data-active-cat={activeCategory ?? ''} data-active-label={activeLabel}>
+        <nav class="project-cat-bar" aria-label="Filter projects by type">
+          <a
+            class:list={['project-cat', !activeCategory && 'is-active']}
+            href="/projects/"
+            data-project-cat=""
+            aria-current={!activeCategory ? 'page' : undefined}
+          >
+            All<span class="project-cat-count">{allProjects.length}</span>
+          </a>
+          {categories.map(({ id, label, count }) => {
+            const isCurrent = id === activeCategory
+            return (
+              <a
+                class:list={['project-cat', isCurrent && 'is-active']}
+                href={projectCategoryPath(id)}
+                data-project-cat={id}
+                aria-current={isCurrent ? 'page' : undefined}
+              >
+                {label}<span class="project-cat-count">{count}</span>
+              </a>
+            )
+          })}
+        </nav>
+        <label class="project-search" data-project-search-wrap>
+          <svg class="project-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d="m10.5 10.5 3.25 3.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <input
+            type="search"
+            placeholder="Search"
+            aria-label="Search projects"
+            autocomplete="off"
+            spellcheck="false"
+            data-project-search
+          />
+        </label>
+      </div>
+
+      <p class="project-status" aria-live="polite" hidden data-project-status>
+        <span data-project-status-text></span>
+        <button type="button" class="project-reset" data-project-reset>Clear</button>
+      </p>
+
+      <ul class="project-grid reveal" style="--i: 2" data-project-list>
+        {projects.map((project, i) => (
+          <li
+            class="project-card"
+            data-project-item
+            data-search={project.search}
+          >
+            <div class="project-card-inner hover-row">
+              <div class="project-plate is-type">
+                <span class="project-plate-mono" aria-hidden="true">{project.monogram}</span>
+                {project.image ? (
+                  <img
+                    src={project.image}
+                    alt={project.imageAlt}
+                    width="960"
+                    height="600"
+                    loading={i < EAGER_IMAGES ? 'eager' : 'lazy'}
+                    fetchpriority={i === 0 ? 'high' : undefined}
+                    decoding="async"
+                    data-project-img
+                  />
+                ) : null}
+              </div>
+              <div class="project-card-body">
+                <p class="project-card-eyebrow">
+                  {project.cats.map((id) => categoryLabel.get(id) ?? id).join(' · ')}
+                </p>
+                <h2 class="project-card-title">
+                  <a class="row-link" href={project.href} {...externalLinkAttrs(project.href)}>
+                    {project.title}
+                  </a>
+                </h2>
+                {project.blurb ? <p class="project-card-blurb">{project.blurb}</p> : null}
+                {project.role ? <p class="project-card-role">{project.role}</p> : null}
+                <p class="project-card-foot">
+                  {project.tags.length ? (
+                    <span class="project-card-tags">{project.tags.join(' · ')}</span>
+                  ) : null}
+                  <span class="project-card-link" title={project.slug ? undefined : project.host}>
+                    {project.linkLabel}
+                    {project.external ? (
+                      <svg class="project-card-arrow" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true">
+                        <path d="M3.5 2.5h6v6M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" />
+                      </svg>
+                    ) : null}
+                  </span>
+                </p>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div class="project-empty" hidden data-project-empty>
+        <p data-project-empty-text>No projects match that.</p>
+        <button type="button" class="project-reset" data-project-reset>Show all projects</button>
+      </div>
+    </>
+  ) : (
+    <p class="empty">No projects yet.</p>
+  )
+}
+
+<script is:inline>
+  ;(() => {
+    const filtersRoot = document.querySelector('[data-project-filters]')
+    const list = document.querySelector('[data-project-list]')
+    if (!filtersRoot || !list) return
+
+    const searchInput = filtersRoot.querySelector('[data-project-search]')
+    const catLinks = Array.from(filtersRoot.querySelectorAll('[data-project-cat]'))
+    let items = Array.from(list.querySelectorAll('[data-project-item]'))
+    const statusEl = document.querySelector('[data-project-status]')
+    const statusText = document.querySelector('[data-project-status-text]')
+    const emptyEl = document.querySelector('[data-project-empty]')
+    const resetBtns = Array.from(document.querySelectorAll('[data-project-reset]'))
+    const emptyText = document.querySelector('[data-project-empty-text]')
+    const catBar = filtersRoot.querySelector('.project-cat-bar')
+    let activeCat = filtersRoot.dataset.activeCat ?? ''
+    let activeLabel = filtersRoot.dataset.activeLabel ?? ''
+
+    // Preserve legacy /projects/?type=<id> links by forwarding to /projects/type/<id>/.
+    const params = new URLSearchParams(window.location.search)
+    const legacyType = (params.get('type') ?? '').trim().toLowerCase()
+    if (!activeCat && legacyType) {
+      const targetLink = catLinks.find((el) => (el.dataset.projectCat ?? '') === legacyType)
+      if (targetLink) {
+        const nextParams = new URLSearchParams()
+        const q = (params.get('q') ?? '').trim()
+        if (q) nextParams.set('q', q)
+        const qs = nextParams.toString()
+        window.location.replace(`${targetLink.getAttribute('href')}${qs ? `?${qs}` : ''}${window.location.hash}`)
+        return
+      }
+    }
+
+    // On phones the chip row scrolls sideways; keep the active chip in view.
+    const activeLink = catLinks.find((el) => (el.dataset.projectCat ?? '') === activeCat)
+    if (catBar && activeLink && catBar.scrollWidth > catBar.clientWidth) {
+      const left = activeLink.offsetLeft - catBar.offsetLeft
+      const right = left + activeLink.offsetWidth
+      if (left < catBar.scrollLeft) catBar.scrollLeft = left - 20
+      else if (right > catBar.scrollLeft + catBar.clientWidth) catBar.scrollLeft = right - catBar.clientWidth + 20
+    }
+
+    const bindImages = (root) => {
+      for (const img of root.querySelectorAll('[data-project-img]')) {
+        const markLoaded = () => img.classList.add('is-loaded')
+        if (img.complete && img.naturalWidth > 0) {
+          markLoaded()
+        } else {
+          img.addEventListener('load', markLoaded, { once: true })
+        }
+      }
+    }
+
+    // On a category page, lazily fetch /projects/ so search always spans All projects.
+    let allCachePromise = null
+    let switchedToAll = !activeCat
+    const preloadAll = () => {
+      if (switchedToAll || allCachePromise) return allCachePromise
+      allCachePromise = fetch('/projects/')
+        .then((res) => (res.ok ? res.text() : null))
+        .then((html) => {
+          if (!html) return null
+          const doc = new DOMParser().parseFromString(html, 'text/html')
+          const fetchedItems = Array.from(doc.querySelectorAll('[data-project-list] [data-project-item]'))
+          const fetchedIntro = doc.querySelector('.page-intro')
+          return fetchedItems.length ? { fetchedItems, fetchedIntro } : null
+        })
+        .catch(() => null)
+      return allCachePromise
+    }
+
+    const switchToAll = async () => {
+      if (switchedToAll) return
+      const data = await preloadAll()
+      if (!data || switchedToAll) return
+      switchedToAll = true
+      activeCat = ''
+      activeLabel = ''
+      const fragment = document.createDocumentFragment()
+      const adopted = data.fetchedItems.map((el) => document.importNode(el, true))
+      for (const el of adopted) fragment.appendChild(el)
+      list.replaceChildren(fragment)
+      items = adopted
+      bindImages(list)
+
+      const intro = document.querySelector('.page-intro')
+      if (intro && data.fetchedIntro) intro.innerHTML = data.fetchedIntro.innerHTML
+
+      for (const link of catLinks) {
+        const isAll = (link.dataset.projectCat ?? '') === ''
+        link.classList.toggle('is-active', isAll)
+        if (isAll) link.setAttribute('aria-current', 'page')
+        else link.removeAttribute('aria-current')
+      }
+    }
+
+    let query = (params.get('q') ?? '').trim()
+    if (searchInput && query) searchInput.value = query
+
+    const syncUrl = () => {
+      const next = new URLSearchParams()
+      if (query) next.set('q', query)
+      const qs = next.toString()
+      const basePath = switchedToAll ? '/projects/' : window.location.pathname
+      const target = `${basePath}${qs ? `?${qs}` : ''}${window.location.hash}`
+      window.history.replaceState(null, '', target)
+    }
+
+    const apply = (updateUrl) => {
+      if (updateUrl) syncUrl()
+      const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
+      let shown = 0
+      for (const item of items) {
+        const haystack = item.dataset.search ?? ''
+        const match = tokens.every((token) => haystack.includes(token))
+        item.hidden = !match
+        if (match) shown++
+      }
+
+      if (statusEl && statusText) {
+        statusEl.hidden = !tokens.length || shown === 0
+        const parts = [`${shown} of ${items.length}`]
+        if (activeLabel) parts.push(activeLabel)
+        if (tokens.length) parts.push(`\u201c${query}\u201d`)
+        statusText.textContent = parts.join(' \u00b7 ')
+      }
+      if (emptyEl) {
+        emptyEl.hidden = shown > 0
+        if (emptyText) {
+          const where = activeLabel ? ` in ${activeLabel}` : ''
+          emptyText.textContent = `No projects match \u201c${query}\u201d${where}.`
+        }
+      }
+    }
+
+    searchInput?.addEventListener('focus', () => {
+      preloadAll()
+    })
+
+    searchInput?.addEventListener('input', async () => {
+      query = searchInput.value.trim()
+      if (query && !switchedToAll) await switchToAll()
+      apply(true)
+    })
+
+    searchInput?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && searchInput.value) {
+        searchInput.value = ''
+        query = ''
+        apply(true)
+      }
+    })
+
+    for (const btn of resetBtns) {
+      btn.addEventListener('click', () => {
+        query = ''
+        if (searchInput) searchInput.value = ''
+        apply(true)
+        searchInput?.focus()
+      })
+    }
+
+    // Fade each project preview image in smoothly over its monogram plate.
+    bindImages(list)
+
+    if (query && !switchedToAll) {
+      switchToAll().then(() => apply(true))
+    } else {
+      apply(false)
+    }
+  })()
+</script>

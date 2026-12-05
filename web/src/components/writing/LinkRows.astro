@@ -1,0 +1,31 @@
+---
+/** A titled list of linked rows under an article ("Related", "Write-ups"). Empty: nothing. */
+import { externalLinkAttrs } from '../../lib/site'
+
+type Props = {
+  id: string
+  title: string
+  items: { kind: string; title: string; href: string; text?: string }[]
+}
+
+const { id, title, items } = Astro.props
+---
+
+{
+  items.length ? (
+    <section class="post-related" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      <ul>
+        {items.map((item) => (
+          <li class="hover-row">
+            <p class="post-related-kind">{item.kind}</p>
+            <a class="row-link" href={item.href} {...externalLinkAttrs(item.href)}>
+              {item.title}
+            </a>
+            {item.text ? <p class="post-related-text">{item.text}</p> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null
+}

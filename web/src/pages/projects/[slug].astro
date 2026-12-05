@@ -1,0 +1,165 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import PostRail from '../../components/PostRail.astro'
+import RepoCard from '../../components/github/RepoCard.astro'
+import LinkRows from '../../components/writing/LinkRows.astro'
+import { publicImageSize } from '../../lib/imageSize'
+import { formatPostDate, postPath, projectWriteUps } from '../../lib/posts'
+import {
+  absoluteUrl,
+  assertProjectPages,
+  externalLinkAttrs,
+  getOrderedProjects,
+  normalizeProjectTags,
+  projectHostLabel,
+  projectJsonLd,
+  projectPath,
+  type Project,
+} from '../../lib/site'
+
+export async function getStaticPaths() {
+  const projects = getOrderedProjects()
+  const pages = await getCollection('projects')
+  assertProjectPages(
+    projects,
+    pages.map((page) => ({ slug: page.data.slug, file: page.filePath ?? page.id })),
+  )
+  return pages.map((page) => ({
+    params: { slug: page.data.slug },
+    props: { page, project: projects.find((project) => project.slug === page.data.slug)! },
+  }))
+}
+
+type Props = { page: CollectionEntry<'projects'>; project: Project }
+
+const { page, project } = Astro.props
+const { Content, headings } = await render(page)
+const d = page.data
+const path = projectPath(d.slug)
+const tags = normalizeProjectTags(project.tags)
+const [owner, repo] = project.repo?.split('/') ?? []
+// A live URL that is the repository itself is already the card.
+const liveUrl = project.url !== `https://github.com/${project.repo}` ? project.url : undefined
+const imageSize = project.image ? publicImageSize(project.image) : undefined
+const writeUps = (await projectWriteUps(project)).map((post) => ({
+  kind: formatPostDate(post.data.date),
+  title: post.data.title,
+  href: postPath(post.data.slug),
+  text: post.data.summary,
+}))
+const railHeadings = [
+  ...headings,
+  { depth: 2, slug: 'stack', text: 'Stack' },
+  { depth: 2, slug: 'links', text: 'Links' },
+  ...(d.faq.length ? [{ depth: 2, slug: 'faq', text: 'FAQ' }] : []),
+  ...(writeUps.length ? [{ depth: 2, slug: 'write-ups', text: 'Write-ups' }] : []),
+]
+---
+
+<BaseLayout
+  title={project.title}
+  description={d.description}
+  path={path}
+  image={project.image}
+  imageAlt={project.image ? project.imageAlt : undefined}
+  jsonLd={projectJsonLd(project, d.summary)}
+>
+  <noscript slot="head">
+    <style>
+      .post-body img {
+        opacity: 1;
+      }
+    </style>
+  </noscript>
+  <div class="page blog-page">
+    <div class="post-layout">
+      <article class="post reveal" style="--i: 0" data-longform>
+        <nav class="post-crumbs" aria-label="Breadcrumb">
+          <a href="/projects/">Projects</a>
+          <span aria-hidden="true">/</span>
+          <span class="post-crumbs-current" aria-current="page">{project.title}</span>
+        </nav>
+
+        <header class="post-header">
+          <h1>{project.title}</h1>
+          <p class="post-deck">{d.summary}</p>
+          {project.role ? <p class="post-meta">{project.role}</p> : null}
+          {
+            tags.length ? (
+              <ul class="post-tags" aria-label="Tags">
+                {tags.map((tag) => (
+                  <li class="post-tag">{tag}</li>
+                ))}
+              </ul>
+            ) : null
+          }
+        </header>
+
+        {
+          project.image ? (
+            <figure class="post-cover">
+              <img
+                src={project.image}
+                alt={project.imageAlt}
+                width={imageSize?.width}
+                height={imageSize?.height}
+                decoding="async"
+                fetchpriority="high"
+              />
+            </figure>
+          ) : null
+        }
+
+        <div class="prose post-body">
+          <Content />
+
+          <h2 id="stack">Stack</h2>
+          <ul>
+            {d.stack.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+
+          <h2 id="links">Links</h2>
+          {owner && repo ? <RepoCard owner={owner} repo={repo} /> : null}
+          {
+            liveUrl ? (
+              <ul>
+                <li>
+                  Live site:{' '}
+                  <a href={liveUrl} {...externalLinkAttrs(liveUrl)}>
+                    {projectHostLabel(liveUrl)}
+                  </a>
+                </li>
+              </ul>
+            ) : null
+          }
+        </div>
+
+        {
+          d.faq.length ? (
+            <section class="post-faq" aria-labelledby="faq">
+              <h2 id="faq">FAQ</h2>
+              <dl>
+                {d.faq.map((f) => (
+                  <div>
+                    <dt>{f.q}</dt>
+                    <dd>{f.a}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : null
+        }
+
+        <LinkRows id="write-ups" title="Write-ups" items={writeUps} />
+      </article>
+      <PostRail
+        headings={railHeadings}
+        links={[{ href: '/projects/', label: 'All projects', icon: 'grid' }]}
+        shareLabel="Share this project"
+      />
+    </div>
+  </div>
+</BaseLayout>

@@ -66,13 +66,21 @@ function marker(token: (typeof inject)[keyof typeof inject]) {
   return `<!-- ${token} -->`
 }
 
-/** Innei-style: **[name](url)** — blurb ★stars */
-export function featuredMarkdown(list: GHItem[], blurbs: Record<string, string>) {
+/** Innei-style: **[name](url)** — _role_ · blurb ★stars */
+export function featuredMarkdown(
+  list: GHItem[],
+  blurbs: Record<string, string>,
+  roles: Record<string, string> = opensource.roles,
+) {
   return list
     .map((cur) => {
       const rawBlurb = blurbs[cur.full_name] || cur.description || ''
       const blurb = rawBlurb ? escapeMd(rawBlurb) : ''
-      const desc = blurb ? ` — ${blurb}` : ''
+      const role = roles[cur.full_name]
+      const detail = [role ? `_${escapeMd(role)}_` : '', blurb]
+        .filter(Boolean)
+        .join(' · ')
+      const desc = detail ? ` — ${detail}` : ''
       const stars =
         typeof cur.stargazers_count === 'number' && cur.stargazers_count > 0
           ? ` ★${cur.stargazers_count}`

@@ -15,6 +15,7 @@ export async function GET(context: { site?: URL }) {
       description: post.data.summary,
       pubDate: post.data.date,
       link: postPath(post.data.slug),
+      categories: post.data.tags,
     })),
     customData: [
       '<language>en-us</language>',

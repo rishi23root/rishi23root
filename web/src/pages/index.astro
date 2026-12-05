@@ -1,15 +1,17 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
 import SiteChrome from '../components/SiteChrome.astro'
-import HeroMoodShell from '../components/HeroMoodShell'
+import MetaLine from '../components/MetaLine.astro'
+import HeroMoodShell from '../components/HeroMoodShell.astro'
 import { firstMoodPreloadScript } from '../components/moods/preload'
 import { DESKTOP_MQ } from '../components/moods/media'
 import {
+  absoluteUrl,
   externalLinkAttrs,
   getFeaturedProjects,
-  githubAvatarUrl,
+  personJsonLd,
+  projectHref,
   site,
-  socialLinks,
 } from '../lib/site'
 import { getRenderablePosts, isoDay, postPath } from '../lib/posts'
 
@@ -22,30 +24,30 @@ const moods = (site.moods ?? []).filter((m) => Boolean(m.src))
 // Soft-join so blank lines in JSON never become multiple hero blocks.
 const voiceBio = (site.voiceBio ?? site.fullDescription).replace(/\s+/g, ' ').trim()
 
-const personJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: site.github.name,
-  url: site.siteUrl,
-  email: site.contact.email,
-  description: site.fullDescription,
-  // Avatar for schema only — never rendered as an on-page <img>.
-  image: githubAvatarUrl(320),
-  sameAs: socialLinks.filter((link) => link.id !== 'email').map((link) => link.href),
-}
+const pageJsonLd = [
+  personJsonLd(),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: site.fullName,
+    alternateName: site.github.name,
+    url: absoluteUrl('/'),
+    description: site.seoDescription,
+  },
+]
 ---
 
-<BaseLayout path="/" jsonLd={personJsonLd}>
+<BaseLayout path="/" jsonLd={pageJsonLd}>
   {
-    /* Start the first mood download from <head>, before React hydrates
-       HeroMoodShell (desktop only; see moods/preload.ts). */
+    /* Start the first mood download from <head>, before the script for
+       HeroMoodShell runs (desktop only; see moods/preload.ts). */
     moods.length ? <script is:inline slot="head" set:html={firstMoodPreloadScript(moods)} /> : null
   }
   {
     /* Hold centered await until the first still is ready (lib/settleMood.ts
        FLIPs mood out from behind the text). Skip when no moods.
-       The 2.5s failsafe and viewport listener live here so failed/blocked
-       React hydration or shrinking below 1024px can never stick in await. */
+       The 2.5s failsafe and viewport listener live here so a failed/blocked
+       script or shrinking below 1024px can never stick in await. */
     moods.length ? (
       <script is:inline slot="head" define:vars={{ desktopMq: DESKTOP_MQ }}>
         try {
@@ -97,7 +99,7 @@ const personJsonLd = {
     <div class="home-text">
       <SiteChrome path="/" />
       <div class="home-copy" id="content" tabindex="-1">
-        <h1 class="visually-hidden">{site.github.name}</h1>
+        <h1 class="visually-hidden">{`${site.fullName} (${site.github.name}), software engineer`}</h1>
 
         <section class="home-section reveal" style="--i: 0">
           <p class="voice-bio">{voiceBio}</p>
@@ -130,15 +132,13 @@ const personJsonLd = {
                 {posts.map((post) => (
                   <li class="hover-row">
                     <a class="row-link" href={postPath(post.data.slug)}>{post.data.title}</a>
-                    <p class="post-list-meta">
-                      {post.data.draft && (
-                        <>
-                          <span class="post-draft">Draft</span>
-                          <span aria-hidden="true">·</span>
-                        </>
-                      )}
-                      <time datetime={post.data.date.toISOString()}>{isoDay(post.data.date)}</time>
-                    </p>
+                    <MetaLine
+                      class="post-list-meta"
+                      items={[
+                        post.data.draft && { text: 'Draft', class: 'post-draft' },
+                        { text: isoDay(post.data.date), datetime: post.data.date.toISOString() },
+                      ]}
+                    />
                   </li>
                 ))}
               </ul>
@@ -157,7 +157,7 @@ const personJsonLd = {
             {
               projects.map((project) => (
                 <li class="hover-row">
-                  <a class="row-link" href={project.url} {...externalLinkAttrs(project.url)}>{project.title}</a>
+                  <a class="row-link" href={projectHref(project)} {...externalLinkAttrs(projectHref(project))}>{project.title}</a>
                   {project.blurb ? <span class="blurb">{project.blurb}</span> : null}
                 </li>
               ))
@@ -171,10 +171,10 @@ const personJsonLd = {
       moods.length ? (
         <aside class="home-mood reveal" style="--i: 0" aria-label="Mood illustration">
           <div class="home-mood-sticky">
-            {/* Desktop-only island: client:media defers the React download
-                below 1024px. SSR-safe shell + __heroMoodFirst handoff avoid
-                flash / double shuffle-bag advance (see HeroMoodShell). */}
-            <HeroMoodShell client:media={DESKTOP_MQ} moods={moods} />
+            {/* Desktop-only plate, built by scripts/hero-mood.ts (no framework).
+                The __heroMoodFirst handoff avoids advancing the mood
+                twice. */}
+            <HeroMoodShell moods={moods} />
           </div>
         </aside>
       ) : null

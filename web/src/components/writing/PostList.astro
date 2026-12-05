@@ -1,0 +1,49 @@
+---
+/** Post rows for `/writing/` and the tag pages. */
+import MetaLine from '../MetaLine.astro'
+import { formatPostDate, getPageTags, postPath, readingTimeMinutes, tagPath, type Post } from '../../lib/posts'
+
+type Props = { posts: Post[] }
+
+const { posts } = Astro.props
+const pageTags = await getPageTags()
+---
+
+<ul class="post-list reveal" style="--i: 2" data-writing-list>
+  {posts.map((post) => {
+    const search = [post.data.title, post.data.summary, ...post.data.tags].join(' ').toLowerCase()
+    return (
+      <li class="post-list-item hover-row" data-writing-item data-search={search}>
+        <div class="post-list-top">
+          <h2 class="post-list-heading">
+            <a class="row-link" href={postPath(post.data.slug)}>{post.data.title}</a>
+          </h2>
+          <MetaLine
+            class="post-list-meta"
+            items={[
+              post.data.draft && { text: 'Draft', class: 'post-draft' },
+              { text: formatPostDate(post.data.date), datetime: post.data.date.toISOString() },
+              { text: `${readingTimeMinutes(post)} min read` },
+            ]}
+          />
+        </div>
+        <p class="post-list-summary">{post.data.summary}</p>
+        {post.data.tags.length ? (
+          <p class="post-list-tags">
+            {post.data.tags.map((tag, i) => (
+              <>
+                {i > 0 ? <span aria-hidden="true">·</span> : null}
+                {pageTags.has(tag) ? <a href={tagPath(tag)}>{tag}</a> : <span>{tag}</span>}
+              </>
+            ))}
+          </p>
+        ) : null}
+      </li>
+    )
+  })}
+</ul>
+
+<div class="project-empty" hidden data-writing-empty>
+  <p data-writing-empty-text>No posts match that.</p>
+  <button type="button" class="project-reset" data-writing-reset>Show all posts</button>
+</div>

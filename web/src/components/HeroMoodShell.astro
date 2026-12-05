@@ -1,0 +1,61 @@
+---
+import type { MoodSlot } from './moods/types'
+
+type Props = {
+  moods: MoodSlot[]
+  /** Link for the all-moods circle. */
+  allMoodsHref?: string
+}
+
+const { moods, allMoodsHref = '/mood/' } = Astro.props
+---
+
+{/* Empty until scripts/hero-mood.ts builds the plate from the <template>
+    on desktop (≥1024px), so mobile and no-JS get nothing to download. */}
+<div class="hero-shell" data-hero-mood data-mood-id="none" data-moods={JSON.stringify(moods)} aria-hidden="true">
+  <template>
+    <div class="hero-shell-stage mood-inset">
+      <div class="hero-shell-art" role="img" aria-label="Mood illustration placeholder"></div>
+    </div>
+
+    <div class="mood-caption-slot">
+      <div class="mood-caption">
+        <span class="mood-caption-name" aria-live="polite"></span>
+        <div class="mood-caption-actions">
+          <a class="mood-caption-all" href={allMoodsHref} aria-label="See all moods">All</a>
+          <span class="mood-caption-sep" aria-hidden="true">·</span>
+          <button type="button" class="mood-caption-next" aria-label="Next mood">
+            Next
+            <svg class="mood-caption-next-arrow" viewBox="0 0 14 12" aria-hidden="true" focusable="false">
+              <path
+                d="M1.5 6h9.5M8 2.75 12.25 6 8 9.25"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.15"
+                stroke-linecap="round"
+                stroke-linejoin="round"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script>
+  import { DESKTOP_MQ } from './moods/media'
+
+  // The plate is display:none below 1024px, so only fetch its code on desktop.
+  const mq = window.matchMedia(DESKTOP_MQ)
+  let started = false
+  const start = () => {
+    if (started || !mq.matches) return
+    started = true
+    mq.removeEventListener('change', start)
+    void import('../scripts/hero-mood').then(({ initHeroMood }) => {
+      document.querySelectorAll<HTMLElement>('[data-hero-mood]').forEach(initHeroMood)
+    })
+  }
+  mq.addEventListener('change', start)
+  start()
+</script>

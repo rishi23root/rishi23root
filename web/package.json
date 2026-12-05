@@ -13,27 +13,24 @@
     "node": ">=22.23.4"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.3.10",
-    "@astrojs/mdx": "^8.1.6",
-    "@astrojs/react": "^7.1.9",
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.5",
-    "@excalidraw/excalidraw": "^0.18.1",
-    "@types/react": "^19.3.2",
-    "@types/react-dom": "^19.3.0",
-    "astro": "^7.4.12",
-    "jsdom": "^31.0.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/mdx": "8.1.6",
+    "@astrojs/rss": "4.0.20",
+    "@astrojs/sitemap": "3.7.7",
+    "@excalidraw/excalidraw": "0.18.1",
+    "astro": "7.4.14",
+    "jsdom": "31.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "playwright": "^1.65.1",
-    "sharp": "^0.35.5",
-    "typescript": "^7.0.2"
+    "playwright": "1.65.2",
+    "sharp": "0.35.6",
+    "typescript": "7.0.2"
   },
   "overrides": {
-    "katex": "^0.19.1",
-    "lodash-es": "^4.18.1",
-    "nanoid": "^3.3.20"
+    "katex": "0.19.1",
+    "lodash-es": "4.18.1",
+    "nanoid": "3.3.20"
   }
 }
