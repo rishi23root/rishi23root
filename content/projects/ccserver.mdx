@@ -26,7 +26,7 @@ ccserver is designed to answer that in a single two-second glance over Tailscale
 
 ## Architecture
 
-A Python server serves a zero-build web frontend and a small JSON API. It binds to `127.0.0.1:2300` by default, and `tailscale serve` can expose it over HTTPS to your own tailnet only.
+A Python server serves a zero-build web frontend and the API endpoints behind it. It binds to `127.0.0.1:2300` by default, and `tailscale serve` can expose it over HTTPS to your own tailnet only.
 
 Each source of data has its own collector:
 

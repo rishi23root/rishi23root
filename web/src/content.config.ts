@@ -40,7 +40,7 @@ const posts = defineCollection({
 
 /** One page per `content/site.json` project with a matching `slug`. */
 const projects = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: '../content/projects' }),
+  loader: glob({ pattern: '*.mdx', base: '../content/projects' }),
   schema: z.object({
     slug: z.string().regex(slugPattern, 'slug must be kebab-case'),
     /** Answer-first "what it is", shown under the H1; also JSON-LD description. */

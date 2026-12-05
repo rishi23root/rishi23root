@@ -87,7 +87,7 @@ export function assertProjectPages(
 ): void {
   const slugs = projects.flatMap((project) => (project.slug ? [project.slug] : []))
   for (const { slug, file } of pages) {
-    if (file.split('/').pop()!.replace(/\.mdx?$/, '') !== slug) {
+    if (file.split('/').pop()!.replace(/\.mdx$/, '') !== slug) {
       throw new Error(`Project page slug "${slug}" must match its file name (${file})`)
     }
     if (slugs.filter((s) => s === slug).length !== 1) {
