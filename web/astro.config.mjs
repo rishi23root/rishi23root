@@ -6,6 +6,7 @@ import { rehypeTableLabels } from './src/lib/rehypeTableLabels.ts'
 import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
 import { readdirSync, readFileSync } from 'node:fs'
+import { latestPostChange } from './src/lib/postsLogic.ts'
 import { excalidrawBake } from './scripts/excalidraw-integration.mjs'
 
 const SITE_URL = 'https://rishi23root.in'
@@ -21,11 +22,9 @@ const posts = readdirSync(new URL('../content/posts/', import.meta.url))
     return { slug: field('slug'), date: new Date(field('date')), updated: field('updated') }
   })
   .filter(Boolean)
-const latestPostDate = posts.reduce(
-  (latest, post) => (post.date > latest ? post.date : latest),
-  new Date(0),
-)
 const postDates = new Map(posts.map((post) => [post.slug, new Date(post.updated ?? post.date)]))
+// Home and /writing/ list every post, so they change when any post does.
+const latestPostDate = latestPostChange(posts)
 
 // Astro's 'hover' strategy has no touch listener, so phones need their own.
 const prefetchOnTouch = {
@@ -72,6 +71,8 @@ export default defineConfig({
           const { pathname } = new URL(page)
           if (pathname === '/mood' || pathname.startsWith('/mood/')) return false
           if (pathname === '/blog' || pathname.startsWith('/blog/')) return false
+          // Category listings repeat /projects/ cards; they are noindex, follow.
+          if (pathname.startsWith('/projects/type/')) return false
           if (pathname === '/404' || pathname === '/404/' || pathname === '/404.html') return false
           return true
         } catch {

@@ -161,6 +161,19 @@ export function projectJsonLd(project: Project, description: string): Record<str
   ]
 }
 
+/** `FAQPage` JSON-LD for the question list a post or project page shows. */
+export function faqJsonLd(faq: { q: string; a: string }[]): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  }
+}
+
 /** Every category with its project count, in `PROJECT_CATEGORIES` order; empty ones dropped. */
 export function getProjectCategories(
   projects: Project[],

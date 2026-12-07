@@ -12,10 +12,12 @@ import { rehypePublicImageSize } from '../src/lib/rehypePublicImageSize'
 import { score } from '../src/components/command-palette/palette'
 import { advanceMood, createMoodCycle, MOOD_CYCLE_KEY, peekNextMood, showMood } from '../src/components/moods/cycle'
 import { firstMoodPreloadScript } from '../src/components/moods/preload'
-import { computePageTags, resolveRelatedProjects, selectRelatedPosts } from '../src/lib/postsLogic'
+import { computePageTags, latestPostChange, resolveRelatedProjects, selectRelatedPosts } from '../src/lib/postsLogic'
 import { projectHref, type Project } from '../src/lib/site'
 import siteContent from '../../content/site.json'
-import { statSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { initSocialsMenu } from '../src/scripts/socials-menu'
 
 // 7. safeJson escapes `<` against </script> breakout and handles undefined
@@ -366,7 +368,7 @@ const headScript = (slots: Parameters<typeof firstMoodPreloadScript>[0]) =>
 
 // 15. preload.ts: the head preload asks for the AVIF when there is one, else the WebP
 for (const mood of moodSlots) {
-  const page = new JSDOM('<!doctype html><head></head>', { url: `https://example.com/?mood=${mood.id}` })
+  const page = new JSDOM('<!doctype html><head></head>', { url: `https://example.com/#mood=${mood.id}` })
   const win = page.window
   new Function('window', 'document', headScript(moodSlots))(
     { matchMedia: () => ({ matches: true }), location: win.location, localStorage: win.localStorage },
@@ -379,13 +381,13 @@ for (const mood of moodSlots) {
   win.close()
 }
 
-// 16. preload.ts: seven loads follow site.json order, the eighth wraps; `?mood=` is remembered
+// 16. preload.ts: seven loads follow site.json order, the eighth wraps; `#mood=` (or the older `?mood=`) is remembered
 {
   const home = new JSDOM('<!doctype html><head></head>', { url: 'https://example.com/' })
-  const run = (search = '') => {
+  const run = (search = '', hash = '') => {
     const win: { __heroMoodFirst?: string } & Record<string, unknown> = {
       matchMedia: () => ({ matches: true }),
-      location: { search },
+      location: { search, hash },
       localStorage: home.window.localStorage,
     }
     new Function('window', 'document', headScript(moodSlots))(win, home.window.document)
@@ -396,6 +398,8 @@ for (const mood of moodSlots) {
   home.window.localStorage.setItem(MOOD_CYCLE_KEY, JSON.stringify({ order: [...listed].reverse(), index: 2 }))
   const saw = [...listed].reverse()[2]
   assert.strictEqual(run(), listed[(listed.indexOf(saw) + 1) % listed.length])
+  assert.strictEqual(run('?mood=tennis'), 'tennis')
+  assert.strictEqual(run('', '#mood=park'), 'park')
   assert.strictEqual(run('?mood=tennis'), 'tennis')
   assert.strictEqual(run(), listed[(listed.indexOf('tennis') + 1) % listed.length])
   home.window.close()
@@ -440,6 +444,32 @@ for (const mood of moodSlots) {
     () => resolveRelatedProjects('p1', ['does-not-exist'], projects),
     /names unknown project "does-not-exist"/,
   )
+}
+
+// 18. github.com site pages are never a repo or a profile, in either parser
+for (const url of ['https://github.com/trending/typescript', 'https://github.com/search/advanced', 'https://github.com/orgs/x']) {
+  assert.strictEqual(parseGithubUrl(url), null, `${url} is not a repo`)
+  assert.strictEqual(parseLink(url), null, `${url} gets no preview`)
+}
+assert.strictEqual(parseLink('https://github.com/trending'), null)
+
+// 19. latestPostChange: an updated older post wins; no posts gives no date
+assert.strictEqual(
+  latestPostChange([
+    { date: new Date('2026-11-28'), updated: undefined },
+    { date: new Date('2026-11-14'), updated: '2026-12-05' },
+  ])?.toISOString(),
+  '2026-12-05T00:00:00.000Z',
+)
+assert.strictEqual(latestPostChange([]), undefined)
+
+// 20. post share images live in content/posts/<slug>/og.png, never in web/public
+{
+  const publicWriting = fileURLToPath(new URL('../public/writing', import.meta.url))
+  const strays = existsSync(publicWriting)
+    ? readdirSync(publicWriting).filter((slug) => existsSync(join(publicWriting, slug, 'og.png')))
+    : []
+  assert.deepStrictEqual(strays, [], 'move og.png to content/posts/<slug>/og.png')
 }
 
 console.log('web.test.ts: all assertions passed')

@@ -4,7 +4,7 @@
  * GitHub profile, X profile, or any other website (OG metadata).
  */
 
-import { findUrls, parseGithubUrl, refKey, type GithubRef } from './githubRefs'
+import { GITHUB_RESERVED, findUrls, parseGithubUrl, refKey, type GithubRef } from './githubRefs'
 
 export type LinkRef =
   | GithubRef
@@ -12,11 +12,6 @@ export type LinkRef =
   | { kind: 'x'; handle: string }
   | { kind: 'site'; url: string }
 
-const GH_RESERVED = new Set([
-  'orgs', 'settings', 'features', 'sponsors', 'topics', 'marketplace', 'apps', 'about', 'pricing',
-  'login', 'join', 'explore', 'notifications', 'collections', 'trending', 'search', 'new', 'issues',
-  'pulls', 'codespaces', 'enterprise', 'team', 'security', 'customer-stories', 'readme', 'events',
-])
 const X_RESERVED = new Set([
   'home', 'explore', 'search', 'i', 'settings', 'intent', 'share', 'hashtag', 'messages',
   'notifications', 'compose', 'login', 'signup', 'tos', 'privacy', 'about', 'jobs',
@@ -39,7 +34,7 @@ export function parseLink(href: string): LinkRef | null {
     const ref = parseGithubUrl(href)
     if (ref) return ref
     const m = /^\/([a-z\d](?:[a-z\d-]{0,38}))\/?$/i.exec(u.pathname)
-    return m && !GH_RESERVED.has(m[1].toLowerCase()) ? { kind: 'gh-user', login: m[1] } : null
+    return m && !GITHUB_RESERVED.has(m[1].toLowerCase()) ? { kind: 'gh-user', login: m[1] } : null
   }
   if (X_HOSTS.has(host)) {
     const m = /^\/(\w{1,15})\/?$/.exec(u.pathname)

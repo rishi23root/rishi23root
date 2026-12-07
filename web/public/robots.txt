@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+# Cloudflare's own endpoints (email protection links, scripts), not site pages
+Disallow: /cdn-cgi/
 
 User-agent: GPTBot
 Allow: /

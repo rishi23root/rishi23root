@@ -58,3 +58,11 @@ export function resolveRelatedProjects(
     return project
   })
 }
+
+/** The latest `updated ?? date` across posts; undefined when there are none. */
+export function latestPostChange(
+  posts: { date: Date | string; updated?: Date | string | null }[],
+): Date | undefined {
+  const times = posts.map((post) => new Date(post.updated ?? post.date).valueOf()).filter((time) => !Number.isNaN(time))
+  return times.length ? new Date(Math.max(...times)) : undefined
+}

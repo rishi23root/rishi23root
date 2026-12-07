@@ -6,7 +6,7 @@ import type { MoodSlot } from './types'
 /**
  * Runs inline in <head> (serialized with toString, so it must stay
  * self-contained): picks the first mood exactly as HeroMoodShell would —
- * `?mood=<id>` wins, else the one listed after the last seen — and starts its download
+ * `#mood=<id>` (or the older `?mood=<id>`) wins, else the one listed after the last seen — and starts its download
  * before the plate script runs. Desktop only; the plate is display:none below it.
  * The pick is saved as seen and handed over on window.__heroMoodFirst, so the
  * plate does not advance again.
@@ -20,7 +20,9 @@ function preloadFirstMood(
   try {
     if (!window.matchMedia(desktopMq).matches) return
     const ids = moods.map((m) => m.id)
-    const forced = new URLSearchParams(window.location.search).get('mood')
+    const forced =
+      new URLSearchParams((window.location.hash || '').slice(1)).get('mood') ||
+      new URLSearchParams(window.location.search).get('mood')
     const cycle = makeCycle(key)
     const id =
       forced && ids.indexOf(forced) !== -1 ? cycle.save(forced) : cycle.advance(ids, cycle.read())
