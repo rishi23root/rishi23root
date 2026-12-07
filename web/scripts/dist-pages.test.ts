@@ -17,6 +17,7 @@ import {
   resolveRelatedProjects,
   selectRelatedPosts,
   type TagPostLike,
+  latestPostChange,
 } from '../src/lib/postsLogic'
 
 type JsonLdNode = Record<string, unknown>
@@ -268,6 +269,41 @@ const draftPosts = allPosts.filter((p) => p.data.draft)
       }))
       assert.deepStrictEqual(actualRows, expectedRows, `${rel}: Related block mismatch`)
     }
+  }
+}
+
+// Feed dates follow the latest `updated ?? date`, not just the newest post
+{
+  const latest = latestPostChange(
+    publishedPosts.map((post) => {
+      const fm = readFileSync(join(postsDir, post.id), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
+      const updated = fm.match(/^updated:\s*(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, '')
+      return { date: post.data.date, updated }
+    }),
+  )
+  assert.ok(latest, 'expected at least one published post')
+  for (const path of ['/', '/writing/']) {
+    assert.ok(
+      sitemap.includes(`<loc>${site.siteUrl}${path}</loc><lastmod>${latest.toISOString()}</lastmod>`),
+      `sitemap lastmod for ${path} must be ${latest.toISOString()}`,
+    )
+  }
+  assert.ok(
+    readDist('rss.xml').includes(`<lastBuildDate>${latest.toUTCString()}</lastBuildDate>`),
+    `rss lastBuildDate must be ${latest.toUTCString()}`,
+  )
+}
+
+// A project page that shows an FAQ also emits FAQPage JSON-LD with the same questions
+for (const project of getOrderedProjects().filter((p) => p.slug)) {
+  const doc = domOf(`projects/${project.slug}/index.html`)
+  const shown = doc.querySelectorAll('.post-faq dt').length
+  const faqPage = parseJsonLd(doc).find((n) => n['@type'] === 'FAQPage')
+  if (doc.querySelector('.post-faq')) {
+    assert.ok(faqPage, `/projects/${project.slug}/ shows an FAQ but has no FAQPage JSON-LD`)
+    assert.strictEqual((faqPage.mainEntity as unknown[]).length, shown)
+  } else {
+    assert.strictEqual(faqPage, undefined, `/projects/${project.slug}/ has FAQPage JSON-LD but no FAQ`)
   }
 }
 

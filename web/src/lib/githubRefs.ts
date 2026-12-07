@@ -4,9 +4,11 @@ export type GithubRef =
   | { kind: 'repo'; owner: string; repo: string }
   | { kind: 'pr'; owner: string; repo: string; number: number }
 
-const RESERVED_OWNERS = new Set([
-  'orgs', 'settings', 'features', 'sponsors', 'topics', 'marketplace', 'apps',
-  'about', 'pricing', 'login', 'join', 'explore', 'notifications', 'collections',
+/** First path segments on github.com that are site pages, never a user or organisation. */
+export const GITHUB_RESERVED = new Set([
+  'orgs', 'settings', 'features', 'sponsors', 'topics', 'marketplace', 'apps', 'about', 'pricing',
+  'login', 'join', 'explore', 'notifications', 'collections', 'trending', 'search', 'new', 'issues',
+  'pulls', 'codespaces', 'enterprise', 'team', 'security', 'customer-stories', 'readme', 'events',
 ])
 
 export function refKey(ref: GithubRef): string {
@@ -21,7 +23,7 @@ export function githubUrl(ref: GithubRef): string {
 /** Parse a github.com repo or pull request URL; anything else returns null. */
 export function parseGithubUrl(href: string): GithubRef | null {
   const m = /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/pull\/(\d+)(?:\/(?:files|commits))?)?\/?(?:[?#].*)?$/.exec(href)
-  if (!m || RESERVED_OWNERS.has(m[1].toLowerCase())) return null
+  if (!m || GITHUB_RESERVED.has(m[1].toLowerCase())) return null
   return m[3] ? { kind: 'pr', owner: m[1], repo: m[2], number: Number(m[3]) } : { kind: 'repo', owner: m[1], repo: m[2] }
 }
 

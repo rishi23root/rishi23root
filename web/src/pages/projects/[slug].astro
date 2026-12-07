@@ -7,9 +7,9 @@ import LinkRows from '../../components/writing/LinkRows.astro'
 import { publicImageSize } from '../../lib/imageSize'
 import { formatPostDate, postPath, projectWriteUps } from '../../lib/posts'
 import {
-  absoluteUrl,
   assertProjectPages,
   externalLinkAttrs,
+  faqJsonLd,
   getOrderedProjects,
   normalizeProjectTags,
   projectHostLabel,
@@ -63,7 +63,7 @@ const railHeadings = [
   path={path}
   image={project.image}
   imageAlt={project.image ? project.imageAlt : undefined}
-  jsonLd={projectJsonLd(project, d.summary)}
+  jsonLd={[...projectJsonLd(project, d.summary), ...(d.faq.length ? [faqJsonLd(d.faq)] : [])]}
 >
   <noscript slot="head">
     <style>

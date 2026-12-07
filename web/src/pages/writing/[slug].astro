@@ -9,7 +9,7 @@ import PrCard from '../../components/github/PrCard.astro'
 import RepoCard from '../../components/github/RepoCard.astro'
 import RelatedLinks from '../../components/writing/RelatedLinks.astro'
 import PostRail from '../../components/PostRail.astro'
-import { absoluteUrl, projectHref, site } from '../../lib/site'
+import { absoluteUrl, faqJsonLd, projectHref, site } from '../../lib/site'
 import {
   assertSlugMatchesFile,
   formatPostDate,
@@ -83,17 +83,7 @@ const jsonLd: Record<string, unknown>[] = [
     ],
   },
 ]
-if (d.faq.length) {
-  jsonLd.push({
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: d.faq.map((f) => ({
-      '@type': 'Question',
-      name: f.q,
-      acceptedAnswer: { '@type': 'Answer', text: f.a },
-    })),
-  })
-}
+if (d.faq.length) jsonLd.push(faqJsonLd(d.faq))
 ---
 
 <BaseLayout

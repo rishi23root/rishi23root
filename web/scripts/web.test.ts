@@ -12,10 +12,12 @@ import { rehypePublicImageSize } from '../src/lib/rehypePublicImageSize'
 import { score } from '../src/components/command-palette/palette'
 import { advanceMood, createMoodCycle, MOOD_CYCLE_KEY, peekNextMood, showMood } from '../src/components/moods/cycle'
 import { firstMoodPreloadScript } from '../src/components/moods/preload'
-import { computePageTags, resolveRelatedProjects, selectRelatedPosts } from '../src/lib/postsLogic'
+import { computePageTags, latestPostChange, resolveRelatedProjects, selectRelatedPosts } from '../src/lib/postsLogic'
 import { projectHref, type Project } from '../src/lib/site'
 import siteContent from '../../content/site.json'
-import { statSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { initSocialsMenu } from '../src/scripts/socials-menu'
 
 // 7. safeJson escapes `<` against </script> breakout and handles undefined
@@ -440,6 +442,32 @@ for (const mood of moodSlots) {
     () => resolveRelatedProjects('p1', ['does-not-exist'], projects),
     /names unknown project "does-not-exist"/,
   )
+}
+
+// 18. github.com site pages are never a repo or a profile, in either parser
+for (const url of ['https://github.com/trending/typescript', 'https://github.com/search/advanced', 'https://github.com/orgs/x']) {
+  assert.strictEqual(parseGithubUrl(url), null, `${url} is not a repo`)
+  assert.strictEqual(parseLink(url), null, `${url} gets no preview`)
+}
+assert.strictEqual(parseLink('https://github.com/trending'), null)
+
+// 19. latestPostChange: an updated older post wins; no posts gives no date
+assert.strictEqual(
+  latestPostChange([
+    { date: new Date('2026-11-28'), updated: undefined },
+    { date: new Date('2026-11-14'), updated: '2026-12-05' },
+  ])?.toISOString(),
+  '2026-12-05T00:00:00.000Z',
+)
+assert.strictEqual(latestPostChange([]), undefined)
+
+// 20. post share images live in content/posts/<slug>/og.png, never in web/public
+{
+  const publicWriting = fileURLToPath(new URL('../public/writing', import.meta.url))
+  const strays = existsSync(publicWriting)
+    ? readdirSync(publicWriting).filter((slug) => existsSync(join(publicWriting, slug, 'og.png')))
+    : []
+  assert.deepStrictEqual(strays, [], 'move og.png to content/posts/<slug>/og.png')
 }
 
 console.log('web.test.ts: all assertions passed')
