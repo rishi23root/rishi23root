@@ -6,9 +6,13 @@ import { settleMoodLayout } from '../lib/settleMood'
 /** Crossfade length; mirrored by --mood-xfade in global.css. */
 const XFADE_MS = 420
 
-/** `?mood=<id>` (links from /mood) forces the first mood shown. */
+/**
+ * `#mood=<id>` (links from /mood) forces the first mood shown. A fragment, so
+ * crawlers see one home URL; `?mood=<id>` still works for older links.
+ */
 function readMoodParam(): string | null {
-  return new URLSearchParams(window.location.search).get('mood')
+  const { hash, search } = window.location
+  return new URLSearchParams(hash.slice(1)).get('mood') ?? new URLSearchParams(search).get('mood')
 }
 
 const byId = (moods: MoodSlot[], id: string | null | undefined) =>
@@ -27,7 +31,7 @@ function initialSlot(moods: MoodSlot[], forced?: string | null): MoodSlot | null
   if (!moods.length) return null
   const early = window.__heroMoodFirst
   window.__heroMoodFirst = undefined
-  // `?mood=` wins; else the head script's pick, which it has already preloaded.
+  // `#mood=` wins; else the head script's pick, which it has already preloaded.
   const hit = byId(moods, forced) ?? byId(moods, early)
   if (hit) {
     showMood(hit.id)

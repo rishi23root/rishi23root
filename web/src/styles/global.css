@@ -499,6 +499,21 @@ html[data-theme='light'] .theme-icon-moon {
   }
 }
 
+.voice-bio-more {
+  margin: 0.9rem 0 0;
+  font-size: 0.95rem;
+}
+
+.voice-bio-more a {
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.voice-bio-more a:is(:hover, :focus-visible) {
+  color: var(--fg);
+}
+
 .voice-bio {
   margin: 0;
   width: 100%;

@@ -294,6 +294,20 @@ const draftPosts = allPosts.filter((p) => p.data.draft)
   )
 }
 
+// Category listings repeat /projects/ cards: noindex, follow and out of the sitemap
+assert.ok(!sitemap.includes('/projects/type/'), 'category pages must not be in the sitemap')
+for (const dir of readdirSync(join(dist, 'projects/type'))) {
+  const robots = domOf(`projects/type/${dir}/index.html`).querySelector('meta[name="robots"]')?.getAttribute('content')
+  assert.strictEqual(robots, 'noindex, follow', `/projects/type/${dir}/ robots`)
+}
+
+// Home links to /about/; /mood/ links to home by fragment, so crawlers see one home URL
+assert.ok(domOf('index.html').querySelector('.home-copy a[href="/about/"]'), 'home must link to /about/')
+for (const link of domOf('mood/index.html').querySelectorAll('a.mood-index-link')) {
+  assert.match(link.getAttribute('href') ?? '', /^\/#mood=[\w-]+$/)
+}
+assert.match(readDist('robots.txt'), /^Disallow: \/cdn-cgi\/$/m)
+
 // A project page that shows an FAQ also emits FAQPage JSON-LD with the same questions
 for (const project of getOrderedProjects().filter((p) => p.slug)) {
   const doc = domOf(`projects/${project.slug}/index.html`)

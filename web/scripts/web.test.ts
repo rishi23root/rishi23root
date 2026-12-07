@@ -368,7 +368,7 @@ const headScript = (slots: Parameters<typeof firstMoodPreloadScript>[0]) =>
 
 // 15. preload.ts: the head preload asks for the AVIF when there is one, else the WebP
 for (const mood of moodSlots) {
-  const page = new JSDOM('<!doctype html><head></head>', { url: `https://example.com/?mood=${mood.id}` })
+  const page = new JSDOM('<!doctype html><head></head>', { url: `https://example.com/#mood=${mood.id}` })
   const win = page.window
   new Function('window', 'document', headScript(moodSlots))(
     { matchMedia: () => ({ matches: true }), location: win.location, localStorage: win.localStorage },
@@ -381,13 +381,13 @@ for (const mood of moodSlots) {
   win.close()
 }
 
-// 16. preload.ts: seven loads follow site.json order, the eighth wraps; `?mood=` is remembered
+// 16. preload.ts: seven loads follow site.json order, the eighth wraps; `#mood=` (or the older `?mood=`) is remembered
 {
   const home = new JSDOM('<!doctype html><head></head>', { url: 'https://example.com/' })
-  const run = (search = '') => {
+  const run = (search = '', hash = '') => {
     const win: { __heroMoodFirst?: string } & Record<string, unknown> = {
       matchMedia: () => ({ matches: true }),
-      location: { search },
+      location: { search, hash },
       localStorage: home.window.localStorage,
     }
     new Function('window', 'document', headScript(moodSlots))(win, home.window.document)
@@ -398,6 +398,8 @@ for (const mood of moodSlots) {
   home.window.localStorage.setItem(MOOD_CYCLE_KEY, JSON.stringify({ order: [...listed].reverse(), index: 2 }))
   const saw = [...listed].reverse()[2]
   assert.strictEqual(run(), listed[(listed.indexOf(saw) + 1) % listed.length])
+  assert.strictEqual(run('?mood=tennis'), 'tennis')
+  assert.strictEqual(run('', '#mood=park'), 'park')
   assert.strictEqual(run('?mood=tennis'), 'tennis')
   assert.strictEqual(run(), listed[(listed.indexOf('tennis') + 1) % listed.length])
   home.window.close()
