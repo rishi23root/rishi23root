@@ -15,6 +15,10 @@ on:
       - 'package-lock.json'
       - '.nvmrc'
       - '.github/workflows/build.yml'
+  schedule:
+    # Weekly refresh of GitHub stats, Featured Work and recently liked stars:
+    # Sunday 03:30 UTC (09:00 IST). Commits only when README.md changes.
+    - cron: '30 3 * * 0'
   workflow_dispatch:
 
 permissions:

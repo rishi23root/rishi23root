@@ -23,10 +23,10 @@ Generate `README.md` from `readme.template.md` + `content/site.json` (via `confi
 | `web/diagrams/*.json` | Excalidraw scene files the boards load |
 | `web/public/fonts/excalidraw/` | Self-hosted Excalifont + Virgil for board text |
 | `web/src/components/github/` + `web/src/lib/github.ts` | `<RepoCard>` / `<PrCard>`; `web/src/components/links/` + `web/src/lib/linkPreview.ts` hover previews for GitHub, X and website links in Writing posts, from build-time API data (see **GitHub cards and link previews**) |
-| `.github/workflows/build.yml` | README: on-demand `push` to `master` + `workflow_dispatch` |
+| `.github/workflows/build.yml` | README: `push` to `master` + weekly `schedule` (Sun 03:30 UTC) + `workflow_dispatch` |
 | `.github/workflows/pages.yml` | Site: build `web/` → GitHub Pages (`rishi23root.in`) |
 
-Flow: edit `content/` / toolbox / template → `GITHUB_TOKEN=… npm run build:readme` → commit `README.md` (or let Actions rebuild on `master`). Site: edit `content/` or `web/` → `npm run build:web` (or Pages workflow on `master`).
+Flow: edit `content/` / toolbox / template → `GITHUB_TOKEN=… npm run build:readme` → commit `README.md` (or let Actions rebuild on `master`; it also refreshes weekly). Site: edit `content/` or `web/` → `npm run build:web` (or Pages workflow on `master`).
 
 ## Common edits (cheat sheet)
 
@@ -61,7 +61,7 @@ Flow: edit `content/` / toolbox / template → `GITHUB_TOKEN=… npm run build:r
 | Preview site locally | `npm run dev:web` (from repo root) | Astro binds to `0.0.0.0`; open it at localhost or another reachable interface |
 | Build site locally | `npm run build:web` | Output: `web/dist` |
 | Page title / description check | `npm run build:web && npm test` | `web/scripts/dist-meta.test.ts` fails on an indexable page in `web/dist` with no or a shared `<title>`, no meta description or one outside 50–170 characters, no canonical, or more than one `<h1>`; `noindex` pages and redirect stubs are skipped. Without `web/dist` the check is skipped locally and fails in CI |
-| Regenerate README on GitHub | Actions → **README build** → **Run workflow** | Or push to `master` |
+| Regenerate README on GitHub | Actions → **README build** → **Run workflow** | Or push to `master`; also runs weekly (Sun 03:30 UTC) |
 | Deploy site on GitHub | Actions → **Deploy site** → **Run workflow** | Or push `web/` / `content/` to `master` |
 
 ## Writing rules
@@ -162,7 +162,7 @@ Site-wide SEO lives in `web/src/layouts/BaseLayout.astro` (`og:site_name`, absol
 
 ## Do not
 
-- Add cron / schedule, footer clocks, metrics/lowlighter, languages graphs, or PAT-only workflows
+- Add other cron / schedule triggers (the weekly README refresh in `build.yml` is the only one), footer clocks, metrics/lowlighter, languages graphs, or PAT-only workflows
 - Break the fenced ```bash whoami / `$ echo $STACK` / `$ stats` block (no markdown bold / inline `$` titles there)
 - Scatter shield HTML back into the template — keep badges in `toolbox.ts`
 - Change visual layout unless the user asks

@@ -7,7 +7,7 @@
 5. Local README: `npm install` then `GITHUB_TOKEN=… npm run build:readme`.
 6. Local site: `cd web && npm install && npm run dev` (or from root: `npm run build:web` after installing under `web/`).
 
-README rebuild is **on-demand only** (`push` to `master` + `workflow_dispatch`). No schedule/cron. Site deploy is the same model via **Deploy site**.
+README rebuild runs on `push` to `master`, `workflow_dispatch`, and a **weekly schedule** (Sunday 03:30 UTC) that refreshes stats and stars, committing only when `README.md` changes. Site deploy (**Deploy site**) stays on-demand: `push` + `workflow_dispatch`, no schedule.
 
 Uses the automatic `GITHUB_TOKEN` — no extra secrets.
 
